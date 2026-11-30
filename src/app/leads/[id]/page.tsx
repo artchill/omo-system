@@ -23,7 +23,7 @@ import {
 import { Shell } from "@/components/Header";
 import { Icon } from "@/components/Icon";
 import { StatusBadge } from "../StatusBadge";
-import { EditLeadModal } from "./EditLeadModal";
+import { EditLeadModal } from "../EditLeadModal";
 import { DeleteLeadButton } from "./DeleteLeadButton";
 import { StatusChanger } from "./StatusChanger";
 import { StageChanger } from "./StageChanger";
@@ -120,6 +120,7 @@ export default async function LeadDetailPage({ params }: PageProps) {
     assistant: t("assistant"),
     sales: t("sales"),
     entryDate: t("entryDate"),
+    entryTime: t("entryTimeField"),
     ageGroup: t("ageGroup"),
     need: t("need"),
     studentType: t("studentType"),
@@ -498,6 +499,7 @@ export default async function LeadDetailPage({ params }: PageProps) {
                 assistant_id: lead.assistant_id,
                 sales_id: lead.sales_id,
                 entry_date: lead.entry_date,
+                entry_time: lead.entry_time,
                 age_group: lead.age_group,
                 need: lead.need,
                 student_type: lead.student_type,

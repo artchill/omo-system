@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Modal } from "@/components/Modal";
-import { todayISO } from "@/lib/format";
+import { todayISO, nowHHMM } from "@/lib/format";
 import { createLeadAction } from "./actions";
 
 type Option = { value: string; label: string };
@@ -121,12 +121,21 @@ export function AddLeadModal({
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block">
               <span className="mb-1 block text-xs text-muted">{labels.entryDate}</span>
-              <input
-                name="entry_date"
-                type="date"
-                defaultValue={todayISO()}
-                className="field w-full"
-              />
+              <div className="flex gap-2">
+                <input
+                  name="entry_date"
+                  type="date"
+                  defaultValue={todayISO()}
+                  className="field w-full"
+                />
+                <input
+                  name="entry_time"
+                  type="time"
+                  defaultValue={nowHHMM()}
+                  aria-label={labels.entryTime}
+                  className="field w-32 shrink-0"
+                />
+              </div>
             </label>
             <label className="block">
               <span className="mb-1 block text-xs text-muted">{labels.ageGroup}</span>

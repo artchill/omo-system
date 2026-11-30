@@ -95,3 +95,17 @@ export function formatDate(
     day: "numeric",
   }).format(d);
 }
+
+/**
+ * The current time in the team's timezone as "HH:MM", for a time input's
+ * default. Built from the same pinned formatter as the dates above so a new
+ * lead's date and time agree with each other.
+ */
+export function nowHHMM(): string {
+  const p = partsOf(new Date(), {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+  return p.hour ? `${p.hour}:${p.minute}` : "";
+}

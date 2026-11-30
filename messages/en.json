@@ -171,7 +171,15 @@
     "noContactYet": "No contact logged yet",
     "entryFrom": "Received from",
     "entryTo": "Received to",
-    "by": "By"
+    "by": "By",
+    "entryTimeField": "Received time",
+    "entryRange": "Received",
+    "rangeAll": "Any date",
+    "rangeToday": "Today",
+    "rangeLast7": "Last 7 days",
+    "rangeLast30": "Last 30 days",
+    "rangeThisMonth": "This month",
+    "rangeCustom": "Custom range"
   },
   "ContactLog": {
     "add": "Add contact",

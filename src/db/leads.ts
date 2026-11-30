@@ -62,6 +62,8 @@ export type LeadListFilter = {
   salesId?: number;
   sourceId?: number;
   season?: string;
+  /** Latest 階段 recorded for the lead. */
+  stage?: string;
   /** 進單時間 range, inclusive, as YYYY-MM-DD. */
   entryFrom?: string;
   entryTo?: string;
@@ -96,6 +98,15 @@ export function listLeads(filter: LeadListFilter = {}): {
   if (filter.season) {
     where.push("l.season = ?");
     params.push(filter.season);
+  }
+  if (filter.stage) {
+    // Matches the lead's most recent stage, the same value the list shows.
+    where.push(
+      `(SELECT se.stage FROM stage_events se
+         WHERE se.lead_id = l.id
+         ORDER BY se.event_date DESC, se.id DESC LIMIT 1) = ?`,
+    );
+    params.push(filter.stage);
   }
   if (filter.entryFrom) {
     where.push("l.entry_date >= ?");

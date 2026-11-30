@@ -270,4 +270,19 @@ export const MIGRATIONS: { id: number; sql: string }[] = [
       CREATE INDEX lead_notes_lead ON lead_notes(lead_id, created_at);
     `,
   },
+  {
+    // 5 — give existing leads a 進單時間 so the column is never half empty
+    id: 5,
+    sql: `
+      -- The list shows 進單時間 as a date and a time. Rows created before
+      -- entry_time existed have only a date, so fill the time from when the
+      -- record was created, which is when the lead reached the system.
+      -- +8 hours because created_at is UTC and the team works in Taipei,
+      -- which has no daylight saving, so the offset is constant.
+      UPDATE leads
+         SET entry_time = strftime('%H:%M', datetime(created_at, '+8 hours'))
+       WHERE entry_time = ''
+         AND created_at IS NOT NULL;
+    `,
+  },
 ];

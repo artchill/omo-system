@@ -171,7 +171,15 @@
     "noContactYet": "尚無聯繫紀錄",
     "entryFrom": "進單起",
     "entryTo": "進單迄",
-    "by": "紀錄人"
+    "by": "紀錄人",
+    "entryTimeField": "進單時間",
+    "entryRange": "進單時間",
+    "rangeAll": "不限日期",
+    "rangeToday": "今天",
+    "rangeLast7": "近 7 天",
+    "rangeLast30": "近 30 天",
+    "rangeThisMonth": "本月",
+    "rangeCustom": "自訂區間"
   },
   "ContactLog": {
     "add": "新增聯繫",

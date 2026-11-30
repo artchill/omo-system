@@ -28,6 +28,12 @@ import {
 } from "@/db/lead-notes";
 import { todayISO } from "@/lib/format";
 
+/** A 24-hour "HH:MM", or "" — never a half-parsed value from a stray input. */
+function cleanTime(raw: FormDataEntryValue | null): string {
+  const v = cleanText(raw, 5);
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : "";
+}
+
 /** Season is optional; anything not in SEASONS collapses to "" (matches the DB CHECK). */
 function cleanSeason(raw: FormDataEntryValue | null): string {
   const v = cleanText(raw, 10);
@@ -74,6 +80,7 @@ export async function createLeadAction(fd: FormData) {
     next_contact: cleanText(fd.get("next_contact"), 10) || undefined,
     lead_note: cleanText(fd.get("lead_note"), 500),
     season: cleanSeason(fd.get("season")),
+    entry_time: cleanTime(fd.get("entry_time")),
   });
 
   insertAuditLog({
@@ -117,6 +124,14 @@ export async function updateLeadAction(fd: FormData) {
         fields[key] = cleaned;
         changes[key] = [oldVal, cleaned];
       }
+    }
+  }
+
+  if (fd.get("entry_time") !== null) {
+    const entryTime = cleanTime(fd.get("entry_time"));
+    if (entryTime !== existing.entry_time) {
+      fields.entry_time = entryTime;
+      changes.entry_time = [existing.entry_time, entryTime];
     }
   }
 

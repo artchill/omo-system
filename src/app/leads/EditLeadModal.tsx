@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Modal } from "@/components/Modal";
-import { updateLeadAction } from "../actions";
+import { updateLeadAction } from "./actions";
 
 type Option = { value: string; label: string };
 
@@ -18,6 +18,7 @@ interface Props {
     assistant_id: number | null;
     sales_id: number | null;
     entry_date: string;
+    entry_time: string;
     age_group: string;
     need: string;
     student_type: string;
@@ -35,6 +36,8 @@ interface Props {
   needs: Option[];
   studentTypes: Option[];
   labels: Record<string, string>;
+  /** Compact trigger for a table row; the default suits a page header. */
+  compact?: boolean;
 }
 
 export function EditLeadModal({
@@ -46,6 +49,7 @@ export function EditLeadModal({
   needs,
   studentTypes,
   labels,
+  compact,
 }: Props) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
@@ -68,7 +72,10 @@ export function EditLeadModal({
 
   return (
     <>
-      <button className="btn btn-ghost" onClick={() => setOpen(true)}>
+      <button
+        className={compact ? "btn btn-ghost px-2 py-1 text-xs" : "btn btn-ghost"}
+        onClick={() => setOpen(true)}
+      >
         {labels.edit}
       </button>
 
@@ -138,7 +145,21 @@ export function EditLeadModal({
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block">
               <span className="mb-1 block text-xs text-muted">{labels.entryDate}</span>
-              <input name="entry_date" type="date" defaultValue={lead.entry_date} className="field w-full" />
+              <div className="flex gap-2">
+                <input
+                  name="entry_date"
+                  type="date"
+                  defaultValue={lead.entry_date}
+                  className="field w-full"
+                />
+                <input
+                  name="entry_time"
+                  type="time"
+                  defaultValue={lead.entry_time}
+                  aria-label={labels.entryTime}
+                  className="field w-32 shrink-0"
+                />
+              </div>
             </label>
             <label className="block">
               <span className="mb-1 block text-xs text-muted">{labels.ageGroup}</span>

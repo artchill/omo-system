@@ -1,11 +1,12 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { requirePermission } from "@/lib/auth";
-import { listLeads, type LeadListFilter } from "@/db/leads";
+import { can } from "@/domain/roles";
+import { listLeads, type LeadListFilter, type LeadListRow } from "@/db/leads";
 import { listSources } from "@/db/sources";
 import { listUsers } from "@/db/users";
 import { LEAD_STATUSES, type LeadStatus } from "@/domain/lead-status";
-import { AGE_GROUPS, LEARNING_NEEDS, STUDENT_TYPES, CONTACT_CHANNELS, CONTACT_RESULTS, SEASONS, optionLabel } from "@/domain/enums";
+import { AGE_GROUPS, LEARNING_NEEDS, STUDENT_TYPES, CONTACT_CHANNELS, CONTACT_RESULTS, SEASONS, STAGE_TYPES, optionLabel } from "@/domain/enums";
 import { Shell } from "@/components/Header";
 import { Icon } from "@/components/Icon";
 import { LeadFilters } from "./LeadFilters";
@@ -15,6 +16,7 @@ import { Pagination } from "./Pagination";
 import { QuickContactModal } from "./QuickContactModal";
 import { StopPropagation } from "./StopPropagation";
 import { ContactHint } from "./ContactHint";
+import { EditLeadModal } from "./EditLeadModal";
 import { StageChip, isStage } from "./StageChip";
 import { formatDateTime, toISODate } from "@/lib/format";
 
@@ -37,6 +39,7 @@ export default async function LeadsPage({
   const qSource = parseInt(String(sp.source ?? ""), 10) || undefined;
   const qAssistant = parseInt(String(sp.assistant ?? ""), 10) || undefined;
   const qSeason = String(sp.season ?? "");
+  const qStage = String(sp.stage ?? "");
   const qEntryFrom = String(sp.entryFrom ?? "");
   const qEntryTo = String(sp.entryTo ?? "");
 
@@ -50,6 +53,7 @@ export default async function LeadsPage({
   if (qSource) filter.sourceId = qSource;
   if (qAssistant) filter.assistantId = qAssistant;
   if ((SEASONS as readonly string[]).includes(qSeason)) filter.season = qSeason;
+  if ((STAGE_TYPES as readonly string[]).includes(qStage)) filter.stage = qStage;
   if (/^\d{4}-\d{2}-\d{2}$/.test(qEntryFrom)) filter.entryFrom = qEntryFrom;
   if (/^\d{4}-\d{2}-\d{2}$/.test(qEntryTo)) filter.entryTo = qEntryTo;
 
@@ -105,6 +109,7 @@ export default async function LeadsPage({
     assistant: t("assistant"),
     sales: t("sales"),
     entryDate: t("entryDate"),
+    entryTime: t("entryTimeField"),
     ageGroup: t("ageGroup"),
     need: t("need"),
     studentType: t("studentType"),
@@ -130,11 +135,55 @@ export default async function LeadsPage({
     source: t("source"),
     assistant: t("assistant"),
     season: t("season.label"),
+    stage: tStage("label"),
     entryFrom: t("entryFrom"),
     entryTo: t("entryTo"),
+    entryRange: t("entryRange"),
+    rangeAll: t("rangeAll"),
+    rangeToday: t("rangeToday"),
+    rangeLast7: t("rangeLast7"),
+    rangeLast30: t("rangeLast30"),
+    rangeThisMonth: t("rangeThisMonth"),
+    rangeCustom: t("rangeCustom"),
     all: tc("all"),
     filter: tc("filter"),
   };
+
+  const editLabels: Record<string, string> = {
+    ...addLabels,
+    edit: tc("edit"),
+    title: tc("edit"),
+  };
+
+
+  /** The shape EditLeadModal expects, from a list row. */
+  const editable = (lead: LeadListRow) => ({
+    id: lead.id,
+    name: lead.name,
+    phone: lead.phone,
+    email: lead.email,
+    line_id: lead.line_id,
+    source_id: lead.source_id,
+    sub_source: lead.sub_source,
+    assistant_id: lead.assistant_id,
+    sales_id: lead.sales_id,
+    entry_date: lead.entry_date,
+    entry_time: lead.entry_time,
+    age_group: lead.age_group,
+    need: lead.need,
+    student_type: lead.student_type,
+    expected_depart: lead.expected_depart,
+    expected_weeks: lead.expected_weeks,
+    next_contact: lead.next_contact,
+    note: lead.note,
+    lead_note: lead.lead_note,
+    season: lead.season,
+  });
+
+  const stageFilterOptions = STAGE_TYPES.map((st) => ({
+    value: st,
+    label: tStage(st),
+  }));
 
   const seasonOptions = SEASONS.map((s) => ({
     value: s,
@@ -172,6 +221,7 @@ export default async function LeadsPage({
             sources={sources}
             assistants={assistants}
             seasons={seasonOptions}
+            stages={stageFilterOptions}
             labels={filterLabels}
           />
         </div>
@@ -211,6 +261,7 @@ export default async function LeadsPage({
                 <th className="whitespace-nowrap px-4 py-3.5">{t("assistant")}</th>
                 <th className="whitespace-nowrap px-4 py-3.5">{t("leadNote")}</th>
                 <th className="whitespace-nowrap px-4 py-3.5">{t("contacts")}</th>
+                <th className="w-20 whitespace-nowrap px-4 py-3.5">{tc("edit")}</th>
                 <th className="w-10 px-3 py-3.5"><span className="sr-only">Detail</span></th>
               </tr>
             </thead>
@@ -221,9 +272,7 @@ export default async function LeadsPage({
                   className="group transition-colors hover:bg-white/[0.03]"
                 >
                   <td className="whitespace-nowrap px-5 py-3.5 text-xs tabular-nums text-muted">
-                    {lead.entry_time
-                      ? `${lead.entry_date} ${lead.entry_time}`
-                      : toISODate(lead.entry_date, "—")}
+                    {`${toISODate(lead.entry_date, "—")}${lead.entry_time ? ` ${lead.entry_time}` : ""}`}
                   </td>
                   <td className="px-4 py-3.5">
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -307,6 +356,21 @@ export default async function LeadsPage({
                       />
                     </div>
                   </td>
+                  <td className="px-4 py-3.5">
+                    {can(user.role, "leads.edit") && (
+                      <EditLeadModal
+                        lead={editable(lead)}
+                        sources={sources}
+                        assistants={assistants}
+                        salesUsers={salesUsers}
+                        ageGroups={ageGroupOptions}
+                        needs={needOptions}
+                        studentTypes={studentTypeOptions}
+                        labels={editLabels}
+                        compact
+                      />
+                    )}
+                  </td>
                   <td className="px-3 py-3.5 text-right">
                     <Link
                       href={`/leads/${lead.id}`}
@@ -342,9 +406,7 @@ export default async function LeadsPage({
               <div className="mb-3 flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="mb-0.5 text-[0.7rem] tabular-nums text-muted">
-                    {lead.entry_time
-                      ? `${lead.entry_date} ${lead.entry_time}`
-                      : toISODate(lead.entry_date, "—")}
+                    {`${toISODate(lead.entry_date, "—")}${lead.entry_time ? ` ${lead.entry_time}` : ""}`}
                   </p>
                   <h3 className="min-w-0 text-[0.95rem] font-semibold leading-snug text-foreground transition-colors group-hover:text-accent">
                     {lead.name}
@@ -441,6 +503,21 @@ export default async function LeadsPage({
                       labels={contactLabels}
                     />
                   </StopPropagation>
+                  {can(user.role, "leads.edit") && (
+                    <StopPropagation>
+                      <EditLeadModal
+                        lead={editable(lead)}
+                        sources={sources}
+                        assistants={assistants}
+                        salesUsers={salesUsers}
+                        ageGroups={ageGroupOptions}
+                        needs={needOptions}
+                        studentTypes={studentTypeOptions}
+                        labels={editLabels}
+                        compact
+                      />
+                    </StopPropagation>
+                  )}
                 </span>
               </div>
             </div>
