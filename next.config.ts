@@ -5,7 +5,41 @@ import createNextIntlPlugin from "next-intl/plugin";
 // See src/i18n/request.ts.
 const withNextIntl = createNextIntlPlugin();
 
+/**
+ * Hosts allowed to reach the dev server and to invoke Server Actions.
+ *
+ * Next compares the browser's Origin header against the app's own host and
+ * rejects Server Actions when they differ, which is what stops a CSRF. A
+ * forwarded port breaks that comparison honestly: the browser sees the tunnel
+ * hostname while the server only knows itself as localhost, so logging in
+ * through the tunnel fails with "Invalid Server Actions request".
+ *
+ * `**` stands for one or more labels, which is what a tunnel host needs —
+ * VS Code forwards as <id>-<port>.<region>.devtunnels.ms.
+ *
+ * Set DEV_TUNNEL_HOSTS (comma separated) for any other tunnel or a LAN
+ * address, e.g. DEV_TUNNEL_HOSTS=192.168.1.20,**.ngrok-free.app
+ */
+const devOrigins = [
+  "**.devtunnels.ms", // VS Code port forwarding
+  "**.app.github.dev", // GitHub Codespaces
+  ...(process.env.DEV_TUNNEL_HOSTS?.split(",").map((h) => h.trim()).filter(Boolean) ?? []),
+];
+
+/**
+ * Development only. Next applies the Server Actions origin check in
+ * production too, so shipping these entries would widen CSRF protection on
+ * the deployed CRM rather than just easing local work.
+ */
+const isDev = process.env.NODE_ENV !== "production";
+
 const nextConfig: NextConfig = {
+  ...(isDev
+    ? {
+        allowedDevOrigins: devOrigins,
+        experimental: { serverActions: { allowedOrigins: devOrigins } },
+      }
+    : {}),
   // This is a login-gated, fully dynamic app (everything depends on who is
   // signed in), so there is no static shell to optimise. cacheComponents and
   // partialPrefetching from the starter template are deliberately left off to
