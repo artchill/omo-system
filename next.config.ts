@@ -23,6 +23,11 @@ const withNextIntl = createNextIntlPlugin();
 const devOrigins = [
   "**.devtunnels.ms", // VS Code port forwarding
   "**.app.github.dev", // GitHub Codespaces
+  "**.ngrok-free.app",
+  "**.ngrok.io",
+  "**.trycloudflare.com",
+  "**.loca.lt",
+  "**.gitpod.io",
   ...(process.env.DEV_TUNNEL_HOSTS?.split(",").map((h) => h.trim()).filter(Boolean) ?? []),
 ];
 
@@ -32,6 +37,21 @@ const devOrigins = [
  * the deployed CRM rather than just easing local work.
  */
 const isDev = process.env.NODE_ENV !== "production";
+
+/*
+ * Printed once at dev startup so it is obvious whether this config is loaded
+ * and which hosts it covers. Next itself prints the rejected pair — look for
+ * "does not match `origin` header" in this terminal — so between the two
+ * lines a failing tunnel is a one-glance diagnosis rather than a guess.
+ */
+if (isDev) {
+  console.log(`[omo] dev origins allowed: ${devOrigins.join(", ")}`);
+  console.log(
+    "[omo] if a form fails with \"Invalid Server Actions request\", find the " +
+      '"does not match `origin` header" line below and add that origin host ' +
+      "to DEV_TUNNEL_HOSTS.",
+  );
+}
 
 const nextConfig: NextConfig = {
   ...(isDev
