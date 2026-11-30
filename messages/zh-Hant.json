@@ -179,7 +179,11 @@
     "rangeLast7": "近 7 天",
     "rangeLast30": "近 30 天",
     "rangeThisMonth": "本月",
-    "rangeCustom": "自訂區間"
+    "rangeCustom": "自訂區間",
+    "selectedRange": "已選區間",
+    "pickStart": "選擇開始日期",
+    "pickEnd": "選擇結束日期",
+    "clearRange": "清除"
   },
   "ContactLog": {
     "add": "新增聯繫",

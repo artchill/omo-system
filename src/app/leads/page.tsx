@@ -145,6 +145,12 @@ export default async function LeadsPage({
     rangeLast30: t("rangeLast30"),
     rangeThisMonth: t("rangeThisMonth"),
     rangeCustom: t("rangeCustom"),
+    selectedRange: t("selectedRange"),
+    pickStart: t("pickStart"),
+    pickEnd: t("pickEnd"),
+    clearRange: t("clearRange"),
+    save: tc("save"),
+    cancel: tc("cancel"),
     all: tc("all"),
     filter: tc("filter"),
   };
@@ -223,6 +229,7 @@ export default async function LeadsPage({
             seasons={seasonOptions}
             stages={stageFilterOptions}
             labels={filterLabels}
+            locale={locale}
           />
         </div>
         <div className="flex-shrink-0">

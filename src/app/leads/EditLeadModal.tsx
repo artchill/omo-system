@@ -143,21 +143,21 @@ export function EditLeadModal({
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block">
+            <label className="block sm:col-span-2">
               <span className="mb-1 block text-xs text-muted">{labels.entryDate}</span>
-              <div className="flex gap-2">
+              <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-[minmax(0,13rem)_8rem]">
                 <input
                   name="entry_date"
                   type="date"
                   defaultValue={lead.entry_date}
-                  className="field w-full"
+                  className="field min-w-0"
                 />
                 <input
                   name="entry_time"
                   type="time"
                   defaultValue={lead.entry_time}
                   aria-label={labels.entryTime}
-                  className="field w-32 shrink-0"
+                  className="field min-w-0"
                 />
               </div>
             </label>

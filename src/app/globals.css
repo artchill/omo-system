@@ -27,6 +27,13 @@
   --color-warn: var(--warn);
   --color-bad: var(--bad);
   --color-edge: var(--edge);
+  /*
+   * The accent as a Tailwind colour. Without this, every `text-accent`,
+   * `bg-accent/10`, `border-accent` and `ring-accent` in the app compiled to
+   * nothing — the utilities looked right in the markup but produced no CSS,
+   * so active tabs, links and selected states were rendering unstyled.
+   */
+  --color-accent: var(--accent-to);
   --font-sans: system-ui, -apple-system, "Segoe UI", "PingFang TC",
     "Microsoft JhengHei", "Noto Sans TC", Roboto, Arial, sans-serif;
 }

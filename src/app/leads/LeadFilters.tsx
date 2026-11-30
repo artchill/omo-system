@@ -1,9 +1,10 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useTransition } from "react";
+import { useCallback, useState, useTransition } from "react";
 import type { LeadStatus } from "@/domain/lead-status";
 import { todayISO } from "@/lib/format";
+import { DateRangePicker } from "./DateRangePicker";
 
 type Option = { value: string; label: string };
 
@@ -14,6 +15,7 @@ interface Props {
   seasons: Option[];
   stages: Option[];
   labels: Record<string, string>;
+  locale: string;
 }
 
 /** Shift a YYYY-MM-DD date by whole days, in UTC so no timezone drift. */
@@ -46,7 +48,9 @@ export function LeadFilters({
   seasons,
   stages,
   labels,
+  locale,
 }: Props) {
+  const [pickerOpen, setPickerOpen] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
   const [, startTransition] = useTransition();
@@ -96,9 +100,8 @@ export function LeadFilters({
       return updateMany([["entryFrom", ""], ["entryTo", ""], ["range", ""]]);
     }
     if (id === "custom") {
-      // Left blank on purpose: the dates are the person's to choose, and
-      // until they do the list is simply unfiltered by date.
-      return updateMany([["range", "custom"]]);
+      setPickerOpen(true);
+      return;
     }
     const preset = PRESETS.find((p) => p.id === id);
     if (!preset) return;
@@ -201,28 +204,37 @@ export function LeadFilters({
       </div>
 
       {selectedRange === "custom" && (
-        <div className="grid gap-3 sm:grid-cols-2 lg:max-w-md">
-          <label className="block">
-            <span className="mb-1 block text-[0.7rem] text-muted">{labels.entryFrom}</span>
-            <input
-              type="date"
-              className="field w-full"
-              value={from}
-              max={to || undefined}
-              onChange={(e) => update("entryFrom", e.target.value)}
-            />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-[0.7rem] text-muted">{labels.entryTo}</span>
-            <input
-              type="date"
-              className="field w-full"
-              value={to}
-              min={from || undefined}
-              onChange={(e) => update("entryTo", e.target.value)}
-            />
-          </label>
-        </div>
+        <button
+          type="button"
+          onClick={() => setPickerOpen(true)}
+          className="flex items-center gap-2 rounded-xl border border-edge px-3 py-2 text-sm transition-colors hover:border-accent/60"
+        >
+          <span className="text-[0.7rem] uppercase tracking-wider text-muted">
+            {labels.entryRange}
+          </span>
+          <span className="tabular-nums">
+            {from ? `${from} – ${to || "…"}` : labels.pickStart}
+          </span>
+          <span aria-hidden className="text-muted">✎</span>
+        </button>
+      )}
+
+      {pickerOpen && (
+      <DateRangePicker
+        from={from}
+        to={to}
+        locale={locale}
+        labels={labels}
+        onClose={() => setPickerOpen(false)}
+        onApply={(f, t) => {
+          setPickerOpen(false);
+          updateMany([
+            ["entryFrom", f],
+            ["entryTo", t],
+            ["range", f ? "custom" : ""],
+          ]);
+        }}
+      />
       )}
     </div>
   );

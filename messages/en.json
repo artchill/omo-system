@@ -179,7 +179,11 @@
     "rangeLast7": "Last 7 days",
     "rangeLast30": "Last 30 days",
     "rangeThisMonth": "This month",
-    "rangeCustom": "Custom range"
+    "rangeCustom": "Custom range",
+    "selectedRange": "Selected range",
+    "pickStart": "Select start date",
+    "pickEnd": "Select end date",
+    "clearRange": "Clear"
   },
   "ContactLog": {
     "add": "Add contact",
