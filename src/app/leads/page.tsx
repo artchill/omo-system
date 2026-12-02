@@ -257,6 +257,7 @@ export default async function LeadsPage({
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-edge text-left text-xs font-medium uppercase tracking-wider text-muted">
+                <th className="w-12 px-3 py-3.5"><span className="sr-only">{t("detail")}</span></th>
                 <th className="whitespace-nowrap px-5 py-3.5">{t("entryTime")}</th>
                 <th className="whitespace-nowrap px-4 py-3.5">{t("status")}</th>
                 <th className="whitespace-nowrap px-4 py-3.5">{t("stages")}</th>
@@ -269,7 +270,6 @@ export default async function LeadsPage({
                 <th className="whitespace-nowrap px-4 py-3.5">{t("leadNote")}</th>
                 <th className="whitespace-nowrap px-4 py-3.5">{t("contacts")}</th>
                 <th className="w-20 whitespace-nowrap px-4 py-3.5">{tc("edit")}</th>
-                <th className="w-10 px-3 py-3.5"><span className="sr-only">Detail</span></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-edge">
@@ -278,6 +278,16 @@ export default async function LeadsPage({
                   key={lead.id}
                   className="group transition-colors hover:bg-white/[0.03]"
                 >
+                  <td className="px-3 py-3.5">
+                    <Link
+                      href={`/leads/${lead.id}`}
+                      className="inline-flex rounded-md p-1.5 text-muted transition-colors hover:bg-white/10 hover:text-accent"
+                      title={t("detail")}
+                      aria-label={`${t("detail")}: ${lead.name}`}
+                    >
+                      <Icon name="eye" />
+                    </Link>
+                  </td>
                   <td className="whitespace-nowrap px-5 py-3.5 text-xs tabular-nums text-muted">
                     {`${toISODate(lead.entry_date, "—")}${lead.entry_time ? ` ${lead.entry_time}` : ""}`}
                   </td>
@@ -378,15 +388,7 @@ export default async function LeadsPage({
                       />
                     )}
                   </td>
-                  <td className="px-3 py-3.5 text-right">
-                    <Link
-                      href={`/leads/${lead.id}`}
-                      className="inline-flex rounded-md p-1 text-muted transition-colors hover:bg-white/10 hover:text-foreground"
-                      title={t("detail")}
-                    >
-                      <Icon name="chevronRight" />
-                    </Link>
-                  </td>
+
                 </tr>
               ))}
             </tbody>

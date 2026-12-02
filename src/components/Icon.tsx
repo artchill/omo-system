@@ -16,6 +16,8 @@ const PATHS = {
   x: "M18 6L6 18M6 6l12 12",
   chevronDown: "M6 9l6 6 6-6",
   chevronRight: "M9 18l6-6-6-6",
+  // Outline plus pupil as one path, since Icon renders a single <path>.
+  eye: "M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
   archive: "M21 8v13H3V8M1 3h22v5H1zM10 12h4",
 } as const;
 
