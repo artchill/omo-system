@@ -20,12 +20,13 @@ interface SidebarProps {
   user: { name: string; role: string; initials: string };
   labels: { signOut: string; collapse: string; expand: string };
   logoutAction: () => void;
-  langSwitcher: React.ReactNode;
+  /** Sits above the user block — currently the theme switcher. */
+  footerSlot: React.ReactNode;
 }
 
 /* ── Component ────────────────────────────────────────────── */
 
-export function Sidebar({ items, user, labels, logoutAction, langSwitcher }: SidebarProps) {
+export function Sidebar({ items, user, labels, logoutAction, footerSlot }: SidebarProps) {
   const [collapsed, setCollapsed] = useState(false);
   const pathname = usePathname();
 
@@ -51,7 +52,7 @@ export function Sidebar({ items, user, labels, logoutAction, langSwitcher }: Sid
         aria-expanded={!collapsed}
         aria-label={collapsed ? labels.expand : labels.collapse}
         aria-keyshortcuts="Meta+B"
-        className="absolute -right-3 top-8 z-20 grid size-7 place-items-center rounded-full border border-white/15 bg-gradient-to-b from-[#1e293b] to-[#141c2e] text-blue-300 shadow-[0_2px_8px_rgba(0,0,0,0.5)] transition-all hover:border-blue-400/40 hover:text-white hover:shadow-[0_2px_12px_rgba(59,130,246,0.3)]"
+        className="knob absolute -right-3 top-8 z-20 grid size-7 place-items-center rounded-full transition-all"
       >
         <svg
           viewBox="0 0 24 24"
@@ -73,7 +74,7 @@ export function Sidebar({ items, user, labels, logoutAction, langSwitcher }: Sid
         <Link href="/" className="flex items-center gap-3 overflow-hidden">
           <span
             aria-hidden="true"
-            className="grid size-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-blue-500 to-cyan-400 text-sm font-extrabold text-[#04101f] shadow-[0_8px_24px_-8px_rgba(34,211,238,0.7)]"
+            className="grid size-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-blue-500 to-cyan-400 text-sm font-extrabold text-on-accent shadow-[0_8px_24px_-8px_rgba(34,211,238,0.7)]"
           >
             O
           </span>
@@ -113,8 +114,8 @@ export function Sidebar({ items, user, labels, logoutAction, langSwitcher }: Sid
               title={collapsed ? item.label : undefined}
               className={`sidebar-nav-item ${
                 active
-                  ? "bg-gradient-to-r from-blue-500/25 to-cyan-400/10 text-white shadow-[inset_0_0_0_1px_rgba(96,165,250,0.35)]"
-                  : "text-muted hover:bg-white/[0.06] hover:text-foreground"
+                  ? "nav-active"
+                  : "text-muted hover:bg-surface-strong hover:text-foreground"
               }`}
             >
               <Icon name={item.icon} className="size-[1.15rem] shrink-0" />
@@ -130,7 +131,7 @@ export function Sidebar({ items, user, labels, logoutAction, langSwitcher }: Sid
       <div className="mt-auto space-y-3 px-2.5 pb-4">
         {/* Language switcher — hide in collapsed */}
         <div className={`sidebar-label overflow-hidden ${collapsed ? "sidebar-label-hidden" : ""}`}>
-          {langSwitcher}
+          {footerSlot}
         </div>
 
         {/* Divider */}
@@ -140,7 +141,7 @@ export function Sidebar({ items, user, labels, logoutAction, langSwitcher }: Sid
         <div className="flex items-center gap-3 overflow-hidden rounded-xl px-2 py-2">
           <span
             aria-hidden="true"
-            className="grid size-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-blue-500 to-cyan-400 text-[0.65rem] font-bold text-[#04101f]"
+            className="grid size-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-blue-500 to-cyan-400 text-[0.65rem] font-bold text-on-accent"
           >
             {user.initials}
           </span>
@@ -155,7 +156,7 @@ export function Sidebar({ items, user, labels, logoutAction, langSwitcher }: Sid
           <button
             type="submit"
             title={collapsed ? labels.signOut : undefined}
-            className="sidebar-nav-item w-full text-muted hover:bg-white/[0.06] hover:text-foreground"
+            className="sidebar-nav-item w-full text-muted hover:bg-surface-strong hover:text-foreground"
           >
             <Icon name="logout" className="size-[1.15rem] shrink-0" />
             <span className={`sidebar-label ${collapsed ? "sidebar-label-hidden" : ""}`}>

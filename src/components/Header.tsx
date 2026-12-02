@@ -4,6 +4,9 @@ import { logout } from "@/app/login/actions";
 import { can } from "@/domain/roles";
 import { getCurrentUser } from "@/lib/auth";
 import { LanguageSwitcher } from "./LanguageSwitcher";
+import { ThemeSwitcher } from "./ThemeSwitcher";
+import { cookies } from "next/headers";
+import { DEFAULT_THEME, isTheme, THEME_COOKIE } from "@/domain/theme";
 import { Sidebar, type NavItem } from "./Sidebar";
 import { MobileNav } from "./MobileNav";
 
@@ -12,7 +15,7 @@ function Brand() {
     <Link href="/" className="flex items-center gap-3">
       <span
         aria-hidden="true"
-        className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-blue-500 to-cyan-400 text-sm font-extrabold text-[#04101f] shadow-[0_8px_24px_-8px_rgba(34,211,238,0.7)]"
+        className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-blue-500 to-cyan-400 text-sm font-extrabold text-on-accent shadow-[0_8px_24px_-8px_rgba(34,211,238,0.7)]"
       >
         O
       </span>
@@ -36,19 +39,25 @@ export async function Shell({
   narrow?: boolean;
   children: React.ReactNode;
 }) {
-  const [t, tn, tr, user] = await Promise.all([
+  const [t, tn, tr, user, cookieStore] = await Promise.all([
     getTranslations("Common"),
     getTranslations("Nav"),
     getTranslations("Roles"),
     getCurrentUser(),
+    cookies(),
   ]);
+  const cookieTheme = cookieStore.get(THEME_COOKIE)?.value;
+  const theme = isTheme(cookieTheme) ? cookieTheme : DEFAULT_THEME;
 
   if (!user) {
     return (
       <div className="flex min-h-screen flex-col px-4 py-6">
         <div className="mx-auto flex w-full max-w-5xl items-center justify-between">
           <Brand />
-          <LanguageSwitcher />
+          <div className="flex items-center gap-2">
+            <ThemeSwitcher current={theme} />
+            <LanguageSwitcher />
+          </div>
         </div>
         <main
           className={`mx-auto flex w-full flex-1 flex-col justify-center py-10 ${
@@ -88,7 +97,7 @@ export async function Shell({
         user={{ name: user.name, role: tr(user.role), initials }}
         labels={sidebarLabels}
         logoutAction={logout}
-        langSwitcher={<LanguageSwitcher />}
+        footerSlot={<ThemeSwitcher current={theme} />}
       />
 
       {/* Main content */}
@@ -102,12 +111,13 @@ export async function Shell({
             )}
             {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
           </div>
-          {/* Desktop top-right: user chip + lang (lang now in sidebar, user chip stays) */}
+          {/* Desktop top right: language beside the person's own chip */}
           <div className="hidden items-center gap-3 md:flex">
+            <LanguageSwitcher />
             <div className="chip py-1 pl-1 pr-3">
               <span
                 aria-hidden="true"
-                className="grid size-7 place-items-center rounded-full bg-gradient-to-br from-blue-500 to-cyan-400 text-[0.7rem] font-bold text-[#04101f]"
+                className="grid size-7 place-items-center rounded-full bg-gradient-to-br from-blue-500 to-cyan-400 text-[0.7rem] font-bold text-on-accent"
               >
                 {initials}
               </span>
@@ -117,8 +127,9 @@ export async function Shell({
               </span>
             </div>
           </div>
-          {/* Mobile: language switcher */}
-          <div className="md:hidden">
+          {/* Mobile has no sidebar, so both switchers live here */}
+          <div className="flex items-center gap-2 md:hidden">
+            <ThemeSwitcher current={theme} />
             <LanguageSwitcher />
           </div>
         </header>

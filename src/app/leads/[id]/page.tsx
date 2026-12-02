@@ -376,14 +376,14 @@ export default async function LeadDetailPage({ params }: PageProps) {
                   className={`chip ${
                     lead.season === "peak"
                       ? "bg-warn/15 text-warn"
-                      : "bg-white/[0.06] text-muted"
+                      : "bg-surface-strong text-muted"
                   }`}
                 >
                   {lead.season === "peak" ? t("season.peak") : t("season.off")}
                 </span>
               )}
               {lead.latest_stage && (
-                <span className="chip bg-accent/10 text-blue-300">
+                <span className="tone tone-blue">
                   {tSt(lead.latest_stage as typeof STAGE_TYPES[number])}
                 </span>
               )}

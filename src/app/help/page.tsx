@@ -18,7 +18,7 @@ export default async function HelpIndex() {
           <li key={doc.slug}>
             <Link
               href={`/help/${doc.slug}`}
-              className="glass flex items-center justify-between p-5 transition-colors hover:bg-white/[0.07]"
+              className="glass flex items-center justify-between p-5 transition-colors hover:bg-surface-strong"
             >
               <span className="font-medium">{doc.title}</span>
               {doc.fellBack && (

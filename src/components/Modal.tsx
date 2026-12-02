@@ -39,7 +39,7 @@ export function Modal({ open, onClose, title, children, size }: ModalProps) {
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex size-8 items-center justify-center rounded-lg text-muted transition-colors hover:bg-white/10 hover:text-foreground"
+          className="inline-flex size-8 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface-strong hover:text-foreground"
           aria-label="Close"
         >
           <svg className="size-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

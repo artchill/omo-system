@@ -20,7 +20,7 @@ export function LanguageSwitcher() {
     <div
       role="group"
       aria-label={t("label")}
-      className="inline-flex rounded-xl border border-edge bg-white/[0.04] p-1"
+      className="inline-flex rounded-xl border border-edge bg-surface p-1"
     >
       {locales.map((code) => {
         const active = code === current;
@@ -34,7 +34,7 @@ export function LanguageSwitcher() {
             onClick={() => startTransition(() => void setLocale(code))}
             className={`rounded-lg px-3 py-1 text-xs font-medium transition-colors ${
               active
-                ? "bg-gradient-to-r from-blue-500 to-cyan-400 text-[#04101f]"
+                ? "bg-gradient-to-r from-blue-500 to-cyan-400 text-on-accent"
                 : "text-muted hover:text-foreground"
             }`}
           >

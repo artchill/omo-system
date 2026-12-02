@@ -39,8 +39,8 @@ export function MobileNav({ items }: { items: NavItem[] }) {
             aria-current={active ? "page" : undefined}
             className={`${base} ${
               active
-                ? "bg-gradient-to-r from-blue-500/25 to-cyan-400/10 text-white shadow-[inset_0_0_0_1px_rgba(96,165,250,0.35)]"
-                : "text-muted hover:bg-white/5 hover:text-foreground"
+                ? "nav-active"
+                : "text-muted hover:bg-surface hover:text-foreground"
             }`}
           >
             <Icon name={item.icon} />

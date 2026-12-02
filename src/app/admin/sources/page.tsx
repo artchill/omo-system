@@ -80,7 +80,7 @@ export default async function SourcesPage() {
           </thead>
           <tbody className="divide-y divide-edge">
             {sources.map((source) => (
-              <tr key={source.id} className="transition-colors hover:bg-white/[0.03]">
+              <tr key={source.id} className="transition-colors hover:bg-surface">
                 <td className="max-w-0 truncate px-5 py-3 font-medium" title={source.name}>
                   {source.name}
                 </td>

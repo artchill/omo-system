@@ -113,14 +113,14 @@ export function DateRangePicker({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={labels.selectedRange}
-        className="flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-edge bg-[#0b1120] shadow-2xl"
+        className="flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-edge bg-popover shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header: what is selected so far */}
@@ -129,14 +129,14 @@ export function DateRangePicker({
             <button
               onClick={onClose}
               aria-label={labels.cancel}
-              className="rounded-lg p-1 text-white/90 transition-colors hover:bg-white/15"
+              className="rounded-lg p-1 text-white/90 transition-colors hover:bg-surface-strong"
             >
               ✕
             </button>
             <button
               onClick={() => onApply(start, end || start)}
               disabled={!start}
-              className="rounded-lg px-3 py-1 text-sm font-semibold tracking-wide transition-colors hover:bg-white/15 disabled:opacity-50"
+              className="rounded-lg px-3 py-1 text-sm font-semibold tracking-wide transition-colors hover:bg-surface-strong disabled:opacity-50"
             >
               {labels.save}
             </button>
@@ -204,7 +204,7 @@ export function DateRangePicker({
                             "flex size-9 items-center justify-center rounded-full text-sm transition-colors",
                             isStart || isEnd
                               ? "bg-accent font-semibold text-white"
-                              : "hover:bg-white/10",
+                              : "hover:bg-surface-strong",
                             isToday && !isStart && !isEnd
                               ? "ring-1 ring-inset ring-accent/70"
                               : "",

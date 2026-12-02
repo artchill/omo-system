@@ -276,12 +276,12 @@ export default async function LeadsPage({
               {rows.map((lead) => (
                 <tr
                   key={lead.id}
-                  className="group transition-colors hover:bg-white/[0.03]"
+                  className="group transition-colors hover:bg-surface"
                 >
                   <td className="px-3 py-3.5">
                     <Link
                       href={`/leads/${lead.id}`}
-                      className="inline-flex rounded-md p-1.5 text-muted transition-colors hover:bg-white/10 hover:text-accent"
+                      className="inline-flex rounded-md p-1.5 text-muted transition-colors hover:bg-surface-strong hover:text-accent"
                       title={t("detail")}
                       aria-label={`${t("detail")}: ${lead.name}`}
                     >
@@ -299,7 +299,7 @@ export default async function LeadsPage({
                           className={`whitespace-nowrap rounded-md px-1.5 py-0.5 text-[0.7rem] ${
                             lead.season === "peak"
                               ? "bg-warn/15 text-warn"
-                              : "bg-white/[0.06] text-muted"
+                              : "bg-surface-strong text-muted"
                           }`}
                         >
                           {lead.season === "peak" ? t("season.peak") : t("season.off")}
@@ -461,7 +461,7 @@ export default async function LeadsPage({
               {/* Row 3: Metadata chips */}
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 {lead.source_name && (
-                  <span className="rounded-md bg-white/[0.06] px-2 py-0.5 text-muted">
+                  <span className="rounded-md bg-surface-strong px-2 py-0.5 text-muted">
                     {lead.source_name}
                   </span>
                 )}
@@ -470,7 +470,7 @@ export default async function LeadsPage({
                     className={`whitespace-nowrap rounded-md px-2 py-0.5 ${
                       lead.season === "peak"
                         ? "bg-warn/15 text-warn"
-                        : "bg-white/[0.06] text-muted"
+                        : "bg-surface-strong text-muted"
                     }`}
                   >
                     {lead.season === "peak" ? t("season.peak") : t("season.off")}
@@ -480,7 +480,7 @@ export default async function LeadsPage({
                   <StageChip stage={lead.latest_stage} label={tStage(lead.latest_stage)} />
                 )}
                 {lead.assistant_name && (
-                  <span className="rounded-md bg-white/[0.06] px-2 py-0.5 text-muted">
+                  <span className="rounded-md bg-surface-strong px-2 py-0.5 text-muted">
                     {t("assistant")}: {lead.assistant_name}
                   </span>
                 )}

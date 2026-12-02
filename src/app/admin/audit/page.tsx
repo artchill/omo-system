@@ -17,7 +17,7 @@ function ChangeList({ entries }: { entries: [string, unknown][] }) {
       {entries.slice(0, 5).map(([field, val]) => {
         const arr = Array.isArray(val) ? val : [null, val];
         return (
-          <span key={field} className="inline-block rounded bg-white/5 px-1.5 py-0.5">
+          <span key={field} className="inline-block rounded bg-surface px-1.5 py-0.5">
             <span className="font-medium">{field}:</span>{" "}
             {arr[0] ? (
               <>
@@ -119,7 +119,7 @@ export default async function AuditLogPage(props: {
           const changeEntries = Object.entries(changes);
 
           return (
-            <tr key={log.id} className="align-top transition-colors hover:bg-white/[0.03]">
+            <tr key={log.id} className="align-top transition-colors hover:bg-surface">
               <td className="px-5 py-3 text-sm font-medium">
                 {log.user_name ?? "—"}
               </td>

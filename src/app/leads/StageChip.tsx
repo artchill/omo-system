@@ -8,10 +8,10 @@ import { STAGE_TYPES } from "@/domain/enums";
  * than being arbitrary.
  */
 const TONE: Record<string, string> = {
-  valid: "bg-sky-400/15 text-sky-300",
-  consult: "bg-blue-400/15 text-blue-300",
-  invite_trial: "bg-violet-400/15 text-violet-300",
-  trial: "bg-emerald-400/15 text-emerald-300",
+  valid: "tone-sky",
+  consult: "tone-blue",
+  invite_trial: "tone-violet",
+  trial: "tone-emerald",
 };
 
 export function StageChip({
@@ -23,10 +23,10 @@ export function StageChip({
   label: string;
   className?: string;
 }) {
-  const tone = TONE[stage] ?? "bg-white/[0.06] text-muted";
+  const tone = TONE[stage] ?? "tone-neutral";
   return (
     <span
-      className={`inline-block whitespace-nowrap rounded-md px-2 py-0.5 text-[0.7rem] font-medium ${tone} ${className}`}
+      className={`tone ${tone} ${className}`}
     >
       {label}
     </span>

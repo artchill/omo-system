@@ -18,21 +18,21 @@ function Avatar({ name }: { name: string }) {
     .join("")
     .toUpperCase();
   return (
-    <div className="size-9 shrink-0 rounded-full bg-gradient-to-br from-[var(--accent-from)] to-[var(--accent-to)] flex items-center justify-center font-bold text-xs text-[#04101f] select-none">
+    <div className="size-9 shrink-0 rounded-full bg-gradient-to-br from-[var(--accent-from)] to-[var(--accent-to)] flex items-center justify-center font-bold text-xs text-on-accent select-none">
       {initials}
     </div>
   );
 }
 
 function RoleBadge({ role, label }: { role: string; label: string }) {
-  const colors: Record<string, string> = {
-    admin: "border-cyan-400/40 text-cyan-300 bg-cyan-400/10",
-    sales: "border-blue-400/40 text-blue-300 bg-blue-400/10",
-    assistant: "border-violet-400/40 text-violet-300 bg-violet-400/10",
+  const tones: Record<string, string> = {
+    admin: "tone-sky",
+    sales: "tone-blue",
+    assistant: "tone-violet",
   };
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[0.7rem] font-medium leading-none ${colors[role] ?? "border-edge text-muted bg-glass"}`}
+      className={`tone rounded-full px-2.5 ${tones[role] ?? "tone-neutral"}`}
     >
       {label}
     </span>
@@ -152,7 +152,7 @@ export default async function UsersPage({
             {users.map((u) => (
               <tr
                 key={u.id}
-                className={`transition-colors hover:bg-white/[0.03] ${u.active === 1 ? "" : "opacity-50"}`}
+                className={`transition-colors hover:bg-surface ${u.active === 1 ? "" : "opacity-50"}`}
               >
                 <td className="max-w-0 px-5 py-4">
                   <div className="flex min-w-0 items-center gap-3">
@@ -161,7 +161,7 @@ export default async function UsersPage({
                       <div className="flex items-center gap-2">
                         <span className="truncate text-sm font-medium">{u.name}</span>
                         {u.id === me.id && (
-                          <span className="shrink-0 text-[0.65rem] font-medium text-cyan-400">
+                          <span className="shrink-0 text-[0.65rem] font-medium text-accent">
                             {t("you")}
                           </span>
                         )}
@@ -221,7 +221,7 @@ export default async function UsersPage({
                   <div className="flex items-center gap-2">
                     <span className="truncate text-sm font-medium">{u.name}</span>
                     {u.id === me.id && (
-                      <span className="shrink-0 text-[0.65rem] font-medium text-cyan-400">
+                      <span className="shrink-0 text-[0.65rem] font-medium text-accent">
                         {t("you")}
                       </span>
                     )}

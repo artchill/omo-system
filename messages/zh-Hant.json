@@ -462,5 +462,10 @@
     "noteEmpty": "尚無諮詢筆記",
     "noteSaved": "已儲存",
     "edited": "已編輯"
+  },
+  "ThemeSwitcher": {
+    "label": "佈景主題",
+    "dark": "深色",
+    "light": "淺色"
   }
 }

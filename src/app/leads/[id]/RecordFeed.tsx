@@ -9,12 +9,12 @@ type Labels = Record<string, string>;
  * stream reads as one record rather than four lists stitched together.
  */
 const TONE: Record<TimelineKind, string> = {
-  status: "bg-amber-400/15 text-amber-300",
-  stage: "bg-violet-400/15 text-violet-300",
-  contact: "bg-sky-400/15 text-sky-300",
-  invite: "bg-blue-400/15 text-blue-300",
-  deal: "bg-emerald-400/15 text-emerald-300",
-  edit: "bg-white/[0.07] text-muted",
+  status: "amber",
+  stage: "violet",
+  contact: "sky",
+  invite: "blue",
+  deal: "emerald",
+  edit: "neutral",
 };
 
 export function RecordFeed({
@@ -43,7 +43,7 @@ export function RecordFeed({
           {/* Rail: a dot per entry, joined by a line except after the last */}
           <div className="flex flex-col items-center">
             <span
-              className={`mt-1.5 size-2 shrink-0 rounded-full ${TONE[e.kind].split(" ")[0]}`}
+              className={`mt-1.5 size-2 shrink-0 rounded-full dot-${TONE[e.kind]}`}
             />
             {i < entries.length - 1 && (
               <span className="mt-1 w-px flex-1 bg-edge" aria-hidden />
@@ -53,7 +53,7 @@ export function RecordFeed({
           <div className="min-w-0 flex-1">
             <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
               <span
-                className={`whitespace-nowrap rounded-md px-2 py-0.5 text-[0.7rem] font-medium ${TONE[e.kind]}`}
+                className={`tone tone-${TONE[e.kind]}`}
               >
                 {labels[`kind_${e.kind}`]}
               </span>

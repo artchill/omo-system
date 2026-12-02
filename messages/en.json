@@ -462,5 +462,10 @@
     "noteEmpty": "No consultation notes yet",
     "noteSaved": "Saved",
     "edited": "edited"
+  },
+  "ThemeSwitcher": {
+    "label": "Colour theme",
+    "dark": "Dark",
+    "light": "Light"
   }
 }

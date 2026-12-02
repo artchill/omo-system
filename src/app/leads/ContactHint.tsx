@@ -55,7 +55,7 @@ export function ContactHint({ rows, emptyLabel, title }: Props) {
           <div
             role="tooltip"
             style={{ position: "fixed", left: at.x, top: at.y, width: 260 }}
-            className="z-50 rounded-xl border border-edge bg-[#0b1120] p-3 text-xs shadow-xl"
+            className="z-50 rounded-xl border border-edge bg-popover p-3 text-xs shadow-xl"
           >
             <p className="mb-2 text-[0.65rem] uppercase tracking-wider text-muted">
               {title}
