@@ -285,4 +285,27 @@ export const MIGRATIONS: { id: number; sql: string }[] = [
          AND created_at IS NOT NULL;
     `,
   },
+  {
+    // 6 — team member profile details
+    id: 6,
+    sql: `
+      -- Everything here is optional, so each column defaults to an empty
+      -- string. ALTER TABLE ADD COLUMN cannot carry a CHECK constraint in
+      -- SQLite, so employment_type is validated in the server action and
+      -- only ever written from the EMPLOYMENT_TYPES list.
+      ALTER TABLE users ADD COLUMN employee_no     TEXT NOT NULL DEFAULT '';
+      ALTER TABLE users ADD COLUMN job_title       TEXT NOT NULL DEFAULT '';
+      ALTER TABLE users ADD COLUMN phone           TEXT NOT NULL DEFAULT '';
+      ALTER TABLE users ADD COLUMN line_id         TEXT NOT NULL DEFAULT '';
+      ALTER TABLE users ADD COLUMN employment_type TEXT NOT NULL DEFAULT '';
+      ALTER TABLE users ADD COLUMN hired_at        TEXT NOT NULL DEFAULT '';
+      ALTER TABLE users ADD COLUMN note            TEXT NOT NULL DEFAULT '';
+
+      -- An employee number identifies one person, so two people must not
+      -- share one. The WHERE clause keeps the blanks out of the index, so
+      -- any number of members can be left without a number.
+      CREATE UNIQUE INDEX users_employee_no
+          ON users(employee_no) WHERE employee_no <> '';
+    `,
+  },
 ];

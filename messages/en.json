@@ -118,7 +118,20 @@
       "updated": "User updated. They must sign in again.",
       "passwordReset": "Password reset. They must sign in again."
     },
-    "subtitle": "{count, plural, one {# person} other {# people}} in your team"
+    "subtitle": "{count, plural, one {# person} other {# people}} in your team",
+    "view": "View",
+    "close": "Close",
+    "actions": "Actions",
+    "details": "Profile details",
+    "employeeNo": "Employee no.",
+    "jobTitle": "Job title",
+    "phone": "Phone",
+    "lineId": "LINE ID",
+    "employmentType": "Employment type",
+    "hiredAt": "Start date",
+    "note": "Notes",
+    "notSet": "Not set",
+    "createdAt": "Added"
   },
   "Leads": {
     "title": "Lead Management",
@@ -373,7 +386,8 @@
     "generic": "Something went wrong. Please try again.",
     "sourceNameTaken": "That source name is already in use.",
     "leadNotFound": "Lead not found.",
-    "permissionDenied": "You don't have permission to do this."
+    "permissionDenied": "You don't have permission to do this.",
+    "employeeNoTaken": "That employee number is already in use."
   },
   "Attendance": {
     "title": "Attendance",
@@ -467,5 +481,10 @@
     "label": "Colour theme",
     "dark": "Dark",
     "light": "Light"
+  },
+  "Employment": {
+    "full_time": "Full-time",
+    "part_time": "Part-time",
+    "contract": "Contract"
   }
 }

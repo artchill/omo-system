@@ -3,11 +3,12 @@
 import { useState } from "react";
 import { Modal } from "@/components/Modal";
 import { createUserAction } from "./actions";
+import { UserProfileFields, type ProfileLabels } from "./UserProfileFields";
 
 interface Props {
   buttonLabel: string;
   modalTitle: string;
-  labels: {
+  labels: ProfileLabels & {
     name: string;
     email: string;
     password: string;
@@ -16,9 +17,16 @@ interface Props {
     cancel: string;
   };
   roles: { value: string; label: string }[];
+  employmentTypes: { value: string; label: string }[];
 }
 
-export function AddUserModal({ buttonLabel, modalTitle, labels, roles }: Props) {
+export function AddUserModal({
+  buttonLabel,
+  modalTitle,
+  labels,
+  roles,
+  employmentTypes,
+}: Props) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -30,27 +38,27 @@ export function AddUserModal({ buttonLabel, modalTitle, labels, roles }: Props) 
         {buttonLabel}
       </button>
 
-      <Modal open={open} onClose={() => setOpen(false)} title={modalTitle}>
+      <Modal open={open} onClose={() => setOpen(false)} title={modalTitle} size="wide">
         <form
           action={async (fd) => {
             await createUserAction(fd);
             setOpen(false);
           }}
         >
-          <div className="grid gap-4">
-            <div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="min-w-0">
               <label htmlFor="add-name" className="mb-1.5 block text-xs font-medium text-muted">
                 {labels.name}
               </label>
               <input id="add-name" name="name" required maxLength={100} className="field" />
             </div>
-            <div>
+            <div className="min-w-0">
               <label htmlFor="add-email" className="mb-1.5 block text-xs font-medium text-muted">
                 {labels.email}
               </label>
               <input id="add-email" name="email" type="email" required maxLength={254} className="field" />
             </div>
-            <div>
+            <div className="min-w-0">
               <label htmlFor="add-password" className="mb-1.5 block text-xs font-medium text-muted">
                 {labels.password}
               </label>
@@ -65,7 +73,7 @@ export function AddUserModal({ buttonLabel, modalTitle, labels, roles }: Props) 
                 className="field"
               />
             </div>
-            <div>
+            <div className="min-w-0">
               <label htmlFor="add-role" className="mb-1.5 block text-xs font-medium text-muted">
                 {labels.role}
               </label>
@@ -78,6 +86,12 @@ export function AddUserModal({ buttonLabel, modalTitle, labels, roles }: Props) 
               </select>
             </div>
           </div>
+
+          <UserProfileFields
+            idPrefix="add"
+            labels={labels}
+            employmentTypes={employmentTypes}
+          />
 
           <div className="mt-6 flex justify-end gap-3">
             <button type="button" onClick={() => setOpen(false)} className="btn btn-ghost">

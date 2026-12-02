@@ -118,7 +118,20 @@
       "updated": "已更新使用者，對方需要重新登入。",
       "passwordReset": "已重設密碼，對方需要重新登入。"
     },
-    "subtitle": "團隊共 {count} 位成員"
+    "subtitle": "團隊共 {count} 位成員",
+    "view": "檢視",
+    "close": "關閉",
+    "actions": "操作",
+    "details": "人員資料",
+    "employeeNo": "員工編號",
+    "jobTitle": "職稱",
+    "phone": "電話",
+    "lineId": "LINE ID",
+    "employmentType": "僱用型態",
+    "hiredAt": "到職日",
+    "note": "備註",
+    "notSet": "未設定",
+    "createdAt": "建立時間"
   },
   "Leads": {
     "title": "名單管理",
@@ -373,7 +386,8 @@
     "generic": "發生錯誤，請再試一次。",
     "sourceNameTaken": "此來源名稱已被使用。",
     "leadNotFound": "找不到此名單。",
-    "permissionDenied": "您沒有權限執行此操作。"
+    "permissionDenied": "您沒有權限執行此操作。",
+    "employeeNoTaken": "此員工編號已被使用。"
   },
   "Attendance": {
     "title": "打卡紀錄",
@@ -467,5 +481,10 @@
     "label": "佈景主題",
     "dark": "深色",
     "light": "淺色"
+  },
+  "Employment": {
+    "full_time": "全職",
+    "part_time": "兼職",
+    "contract": "約聘"
   }
 }

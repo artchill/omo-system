@@ -9,6 +9,7 @@ export const ERROR_CODES = [
   "name",
   "passwordShort",
   "emailTaken",
+  "employeeNoTaken",
   "lastAdmin",
   "self",
   "notFound",

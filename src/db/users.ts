@@ -1,9 +1,31 @@
 import "server-only";
+import type { EmploymentType } from "@/domain/employment";
 import type { Role } from "@/domain/roles";
 import type { Locale } from "@/i18n/config";
 import { db } from "./index";
 
-export type UserRow = {
+/** The optional details a team member's profile holds. "" means unrecorded. */
+export type UserProfile = {
+  employee_no: string;
+  job_title: string;
+  phone: string;
+  line_id: string;
+  employment_type: EmploymentType | "";
+  hired_at: string;
+  note: string;
+};
+
+export const EMPTY_PROFILE: UserProfile = {
+  employee_no: "",
+  job_title: "",
+  phone: "",
+  line_id: "",
+  employment_type: "",
+  hired_at: "",
+  note: "",
+};
+
+export type UserRow = UserProfile & {
   id: number;
   email: string;
   name: string;
@@ -45,17 +67,71 @@ export function listUsers(): UserRow[] {
     .all() as unknown as UserRow[];
 }
 
-type NewUser = { email: string; name: string; passwordHash: string; role: Role };
+/** Someone else already holds this employee number (blanks never clash). */
+export function employeeNoTaken(employeeNo: string, exceptId?: number): boolean {
+  if (!employeeNo) return false;
+  const row = db()
+    .prepare("SELECT id FROM users WHERE employee_no = ? AND id <> ?")
+    .get(employeeNo, exceptId ?? 0) as { id: number } | undefined;
+  return row !== undefined;
+}
+
+type NewUser = {
+  email: string;
+  name: string;
+  passwordHash: string;
+  role: Role;
+  profile?: UserProfile;
+};
 
 export function insertUser(u: NewUser): number {
   const t = now();
+  const p = u.profile ?? EMPTY_PROFILE;
   const result = db()
     .prepare(
-      `INSERT INTO users (email, name, password_hash, role, active, created_at, updated_at)
-       VALUES (?, ?, ?, ?, 1, ?, ?)`,
+      `INSERT INTO users (email, name, password_hash, role, active, created_at, updated_at,
+                          employee_no, job_title, phone, line_id, employment_type, hired_at, note)
+       VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
-    .run(u.email, u.name, u.passwordHash, u.role, t, t);
+    .run(
+      u.email,
+      u.name,
+      u.passwordHash,
+      u.role,
+      t,
+      t,
+      p.employee_no,
+      p.job_title,
+      p.phone,
+      p.line_id,
+      p.employment_type,
+      p.hired_at,
+      p.note,
+    );
   return Number(result.lastInsertRowid);
+}
+
+/** Name plus the profile details — everything that isn't rights or password. */
+export function updateUserProfile(id: number, name: string, p: UserProfile) {
+  db()
+    .prepare(
+      `UPDATE users
+          SET name = ?, employee_no = ?, job_title = ?, phone = ?, line_id = ?,
+              employment_type = ?, hired_at = ?, note = ?, updated_at = ?
+        WHERE id = ?`,
+    )
+    .run(
+      name,
+      p.employee_no,
+      p.job_title,
+      p.phone,
+      p.line_id,
+      p.employment_type,
+      p.hired_at,
+      p.note,
+      now(),
+      id,
+    );
 }
 
 /** Creates the first admin only if there are no users yet (atomic). */

@@ -2,13 +2,22 @@
 
 import { useState } from "react";
 import { Modal } from "@/components/Modal";
+import type { UserProfile } from "@/db/users";
 import { updateUserAction, resetPasswordAction } from "./actions";
+import { UserProfileFields, type ProfileLabels } from "./UserProfileFields";
 
 interface Props {
-  user: { id: number; name: string; email: string; role: string; active: number };
-  isSelf: boolean;
-  labels: {
+  user: {
+    id: number;
+    name: string;
+    email: string;
+    role: string;
+    active: number;
+    profile: UserProfile;
+  };
+  labels: ProfileLabels & {
     edit: string;
+    name: string;
     role: string;
     active: string;
     save: string;
@@ -17,9 +26,10 @@ interface Props {
     password: string;
   };
   roles: { value: string; label: string }[];
+  employmentTypes: { value: string; label: string }[];
 }
 
-export function EditUserModal({ user, isSelf, labels, roles }: Props) {
+export function EditUserModal({ user, labels, roles, employmentTypes }: Props) {
   const [open, setOpen] = useState(false);
   const [showReset, setShowReset] = useState(false);
 
@@ -40,6 +50,7 @@ export function EditUserModal({ user, isSelf, labels, roles }: Props) {
         open={open}
         onClose={() => setOpen(false)}
         title={`${labels.edit} — ${user.name}`}
+        size="wide"
       >
         {!showReset ? (
           /* ── Edit role / active ── */
@@ -50,8 +61,21 @@ export function EditUserModal({ user, isSelf, labels, roles }: Props) {
             }}
           >
             <input type="hidden" name="id" value={user.id} />
-            <div className="grid gap-4">
-              <div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="min-w-0">
+                <label htmlFor={`edit-name-${user.id}`} className="mb-1.5 block text-xs font-medium text-muted">
+                  {labels.name}
+                </label>
+                <input
+                  id={`edit-name-${user.id}`}
+                  name="name"
+                  required
+                  maxLength={100}
+                  defaultValue={user.name}
+                  className="field"
+                />
+              </div>
+              <div className="min-w-0">
                 <label htmlFor={`edit-role-${user.id}`} className="mb-1.5 block text-xs font-medium text-muted">
                   {labels.role}
                 </label>
@@ -66,16 +90,23 @@ export function EditUserModal({ user, isSelf, labels, roles }: Props) {
                   ))}
                 </select>
               </div>
-              <label className="flex items-center gap-2.5 text-sm cursor-pointer select-none">
+              <label className="flex items-center gap-2.5 text-sm cursor-pointer select-none sm:col-span-2">
                 <input
                   type="checkbox"
-                  className="size-4 accent-cyan-400 rounded"
+                  className="size-4 accent-[var(--accent-to)] rounded"
                   name="active"
                   defaultChecked={user.active === 1}
                 />
                 {labels.active}
               </label>
             </div>
+
+            <UserProfileFields
+              idPrefix={`edit-${user.id}`}
+              labels={labels}
+              employmentTypes={employmentTypes}
+              profile={user.profile}
+            />
 
             <div className="mt-6 flex items-center justify-between">
               <button

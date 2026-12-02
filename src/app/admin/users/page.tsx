@@ -1,11 +1,14 @@
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { Shell } from "@/components/Header";
+import { EMPLOYMENT_TYPES } from "@/domain/employment";
 import { ROLES } from "@/domain/roles";
-import { listUsers } from "@/db/users";
+import { listUsers, type UserRow } from "@/db/users";
 import { requirePermission } from "@/lib/auth";
 import { isErrorCode } from "@/lib/errors";
+import { formatDate } from "@/lib/format";
 import { AddUserModal } from "./AddUserModal";
 import { EditUserModal } from "./EditUserModal";
+import { ViewUserModal } from "./ViewUserModal";
 
 const OK_CODES = ["created", "updated", "passwordReset"] as const;
 type OkCode = (typeof OK_CODES)[number];
@@ -24,15 +27,16 @@ function Avatar({ name }: { name: string }) {
   );
 }
 
+const ROLE_TONES: Record<string, string> = {
+  admin: "tone-sky",
+  sales: "tone-blue",
+  assistant: "tone-violet",
+};
+
 function RoleBadge({ role, label }: { role: string; label: string }) {
-  const tones: Record<string, string> = {
-    admin: "tone-sky",
-    sales: "tone-blue",
-    assistant: "tone-violet",
-  };
   return (
     <span
-      className={`tone rounded-full px-2.5 ${tones[role] ?? "tone-neutral"}`}
+      className={`tone rounded-full px-2.5 ${ROLE_TONES[role] ?? "tone-neutral"}`}
     >
       {label}
     </span>
@@ -58,10 +62,12 @@ export default async function UsersPage({
   const me = await requirePermission("users.manage");
   const { e, ok } = await searchParams;
 
-  const [t, te, tr] = await Promise.all([
+  const [t, te, tr, tem, locale] = await Promise.all([
     getTranslations("Users"),
     getTranslations("Errors"),
     getTranslations("Roles"),
+    getTranslations("Employment"),
+    getLocale(),
   ]);
   const error = typeof e === "string" && isErrorCode(e) ? e : null;
   const okCode =
@@ -71,6 +77,71 @@ export default async function UsersPage({
   const users = listUsers();
 
   const roleOptions = ROLES.map((r) => ({ value: r, label: tr(r) }));
+  const employmentOptions = EMPLOYMENT_TYPES.map((v) => ({
+    value: v,
+    label: tem(v),
+  }));
+
+  /* Labels passed to every modal, built once instead of per row. */
+  const profileLabels = {
+    details: t("details"),
+    employeeNo: t("employeeNo"),
+    jobTitle: t("jobTitle"),
+    phone: t("phone"),
+    lineId: t("lineId"),
+    employmentType: t("employmentType"),
+    hiredAt: t("hiredAt"),
+    note: t("note"),
+    notSet: t("notSet"),
+  };
+  const editLabels = {
+    ...profileLabels,
+    edit: t("edit"),
+    name: t("name"),
+    role: t("role"),
+    active: t("active"),
+    save: t("save"),
+    cancel: t("cancel"),
+    resetPassword: t("resetPassword"),
+    password: t("passwordMin"),
+  };
+  const viewLabels = {
+    ...profileLabels,
+    view: t("view"),
+    close: t("close"),
+    email: t("email"),
+    role: t("role"),
+    active: t("active"),
+    inactive: t("inactive"),
+    createdAt: t("createdAt"),
+  };
+
+  const profileOf = (u: UserRow) => ({
+    employee_no: u.employee_no,
+    job_title: u.job_title,
+    phone: u.phone,
+    line_id: u.line_id,
+    employment_type: u.employment_type,
+    hired_at: u.hired_at,
+    note: u.note,
+  });
+
+  const viewUser = (u: UserRow) => ({
+    id: u.id,
+    name: u.name,
+    email: u.email,
+    roleLabel: tr(u.role),
+    roleTone: ROLE_TONES[u.role] ?? "tone-neutral",
+    active: u.active === 1,
+    employeeNo: u.employee_no,
+    jobTitle: u.job_title,
+    phone: u.phone,
+    lineId: u.line_id,
+    employmentLabel: u.employment_type ? tem(u.employment_type) : "",
+    hiredAt: formatDate(u.hired_at, locale, ""),
+    note: u.note,
+    createdAt: formatDate(u.created_at, locale, ""),
+  });
 
   return (
     <Shell
@@ -118,6 +189,7 @@ export default async function UsersPage({
           buttonLabel={t("add")}
           modalTitle={t("add")}
           labels={{
+            ...profileLabels,
             name: t("name"),
             email: t("email"),
             password: t("passwordMin"),
@@ -126,6 +198,7 @@ export default async function UsersPage({
             cancel: t("cancel"),
           }}
           roles={roleOptions}
+          employmentTypes={employmentOptions}
         />
       </div>
 
@@ -143,8 +216,8 @@ export default async function UsersPage({
               <th className="px-5 py-3">{t("name")}</th>
               <th className="w-40 whitespace-nowrap px-4 py-3">{t("role")}</th>
               <th className="w-36 whitespace-nowrap px-4 py-3">{t("active")}</th>
-              <th className="w-32 whitespace-nowrap px-5 py-3 text-right">
-                {t("edit")}
+              <th className="w-36 whitespace-nowrap px-5 py-3 text-right">
+                {t("actions")}
               </th>
             </tr>
           </thead>
@@ -166,7 +239,9 @@ export default async function UsersPage({
                           </span>
                         )}
                       </div>
-                      <div className="truncate text-xs text-muted">{u.email}</div>
+                      <div className="truncate text-xs text-muted">
+                        {u.job_title ? `${u.job_title} · ${u.email}` : u.email}
+                      </div>
                     </div>
                   </div>
                 </td>
@@ -179,27 +254,23 @@ export default async function UsersPage({
                     label={u.active === 1 ? t("active") : t("inactive")}
                   />
                 </td>
-                <td className="px-5 py-4 text-right">
-                  <EditUserModal
-                    user={{
-                      id: u.id,
-                      name: u.name,
-                      email: u.email,
-                      role: u.role,
-                      active: u.active,
-                    }}
-                    isSelf={u.id === me.id}
-                    labels={{
-                      edit: t("edit"),
-                      role: t("role"),
-                      active: t("active"),
-                      save: t("save"),
-                      cancel: t("cancel"),
-                      resetPassword: t("resetPassword"),
-                      password: t("passwordMin"),
-                    }}
-                    roles={roleOptions}
-                  />
+                <td className="px-5 py-4">
+                  <div className="flex items-center justify-end gap-1.5">
+                    <ViewUserModal user={viewUser(u)} labels={viewLabels} />
+                    <EditUserModal
+                      user={{
+                        id: u.id,
+                        name: u.name,
+                        email: u.email,
+                        role: u.role,
+                        active: u.active,
+                        profile: profileOf(u),
+                      }}
+                      labels={editLabels}
+                      roles={roleOptions}
+                      employmentTypes={employmentOptions}
+                    />
+                  </div>
                 </td>
               </tr>
             ))}
@@ -226,29 +297,27 @@ export default async function UsersPage({
                       </span>
                     )}
                   </div>
-                  <div className="truncate text-xs text-muted">{u.email}</div>
+                  <div className="truncate text-xs text-muted">
+                    {u.job_title ? `${u.job_title} · ${u.email}` : u.email}
+                  </div>
                 </div>
               </div>
-              <EditUserModal
-                user={{
-                  id: u.id,
-                  name: u.name,
-                  email: u.email,
-                  role: u.role,
-                  active: u.active,
-                }}
-                isSelf={u.id === me.id}
-                labels={{
-                  edit: t("edit"),
-                  role: t("role"),
-                  active: t("active"),
-                  save: t("save"),
-                  cancel: t("cancel"),
-                  resetPassword: t("resetPassword"),
-                  password: t("passwordMin"),
-                }}
-                roles={roleOptions}
-              />
+              <div className="flex shrink-0 items-center gap-1.5">
+                <ViewUserModal user={viewUser(u)} labels={viewLabels} />
+                <EditUserModal
+                  user={{
+                    id: u.id,
+                    name: u.name,
+                    email: u.email,
+                    role: u.role,
+                    active: u.active,
+                    profile: profileOf(u),
+                  }}
+                  labels={editLabels}
+                  roles={roleOptions}
+                  employmentTypes={employmentOptions}
+                />
+              </div>
             </div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <RoleBadge role={u.role} label={tr(u.role)} />

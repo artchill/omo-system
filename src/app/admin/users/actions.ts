@@ -2,20 +2,45 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { isEmploymentType } from "@/domain/employment";
 import { isRole } from "@/domain/roles";
 import {
   countActiveAdmins,
+  employeeNoTaken,
   findUserByEmail,
   findUserById,
   insertUser,
   updateUserPassword,
+  updateUserProfile,
   updateUserRoleActive,
+  type UserProfile,
 } from "@/db/users";
 import { requirePermission } from "@/lib/auth";
 import type { ErrorCode } from "@/lib/errors";
 import { hashPassword } from "@/lib/password";
 import { destroyAllSessionsFor } from "@/lib/session";
-import { checkNewUser, cleanEmail, cleanText, MIN_PASSWORD_LENGTH } from "@/lib/validate";
+import {
+  checkNewUser,
+  cleanDate,
+  cleanEmail,
+  cleanText,
+  MIN_PASSWORD_LENGTH,
+} from "@/lib/validate";
+
+/** Reads the optional profile fields off a submitted form. */
+function readProfile(fd: FormData): UserProfile | null {
+  const employmentType = cleanText(fd.get("employment_type"), 20);
+  if (!isEmploymentType(employmentType)) return null;
+  return {
+    employee_no: cleanText(fd.get("employee_no"), 30),
+    job_title: cleanText(fd.get("job_title"), 60),
+    phone: cleanText(fd.get("phone"), 30),
+    line_id: cleanText(fd.get("line_id"), 60),
+    employment_type: employmentType,
+    hired_at: cleanDate(fd.get("hired_at")),
+    note: cleanText(fd.get("note"), 500),
+  };
+}
 
 const BACK = "/admin/users";
 const fail = (code: ErrorCode): never => redirect(`${BACK}?e=${code}`);
@@ -38,11 +63,16 @@ export async function createUserAction(formData: FormData) {
   if (!isRole(role)) fail("generic");
   if (findUserByEmail(input.email)) fail("emailTaken");
 
+  const profile = readProfile(formData);
+  if (!profile) fail("generic");
+  if (employeeNoTaken(profile!.employee_no)) fail("employeeNoTaken");
+
   insertUser({
     email: input.email,
     name: input.name,
     passwordHash: await hashPassword(input.password),
     role: role as never,
+    profile: profile!,
   });
   done("created");
 }
@@ -62,6 +92,13 @@ export async function updateUserAction(formData: FormData) {
   const losesAdmin = t.role === "admin" && t.active === 1 && (role !== "admin" || !active);
   if (losesAdmin && countActiveAdmins() <= 1) fail("lastAdmin");
 
+  const name = cleanText(formData.get("name"));
+  if (!name) fail("name");
+  const profile = readProfile(formData);
+  if (!profile) fail("generic");
+  if (employeeNoTaken(profile!.employee_no, t.id)) fail("employeeNoTaken");
+
+  updateUserProfile(t.id, name, profile!);
   updateUserRoleActive(t.id, role as never, active);
   if (!active || role !== t.role) destroyAllSessionsFor(t.id); // re-login with new rights
   done("updated");
