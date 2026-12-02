@@ -78,6 +78,11 @@ dialog.modal-dialog {
   color: var(--foreground);
   box-shadow: 0 32px 64px -16px rgba(0, 0, 0, 0.7);
 }
+/* Opt-in for long forms — the lead add/edit pair. 28rem squeezes two
+   columns to the point where an email address is clipped mid-domain. */
+dialog.modal-dialog.modal-wide {
+  width: min(52rem, calc(100% - 2rem));
+}
 dialog.modal-dialog::backdrop {
   background: rgba(0, 0, 0, 0.6);
   backdrop-filter: blur(4px);

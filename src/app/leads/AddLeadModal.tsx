@@ -50,7 +50,7 @@ export function AddLeadModal({
         + {labels.add}
       </button>
 
-      <Modal open={open} onClose={() => setOpen(false)} title={labels.add}>
+      <Modal open={open} onClose={() => setOpen(false)} title={labels.add} size="wide">
         <form onSubmit={handleSubmit} className="space-y-4">
           {error && <p className="text-sm text-bad">{error}</p>}
 
@@ -119,9 +119,9 @@ export function AddLeadModal({
 
           {/* Row: entry date + age group */}
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block sm:col-span-2">
+            <label className="block">
               <span className="mb-1 block text-xs text-muted">{labels.entryDate}</span>
-              <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-[minmax(0,13rem)_8rem]">
+              <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-[minmax(0,1fr)_9rem]">
                 <input
                   name="entry_date"
                   type="date"

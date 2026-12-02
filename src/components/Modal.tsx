@@ -7,9 +7,11 @@ interface ModalProps {
   onClose: () => void;
   title: string;
   children: ReactNode;
+  /** "wide" suits long two-column forms; the default fits a short one. */
+  size?: "default" | "wide";
 }
 
-export function Modal({ open, onClose, title, children }: ModalProps) {
+export function Modal({ open, onClose, title, children, size }: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -29,7 +31,7 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
       ref={dialogRef}
       onClick={handleClick}
       onClose={onClose}
-      className="modal-dialog"
+      className={size === "wide" ? "modal-dialog modal-wide" : "modal-dialog"}
     >
       {/* Header */}
       <div className="flex items-center justify-between border-b border-edge px-6 py-4">
