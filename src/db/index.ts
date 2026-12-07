@@ -14,6 +14,25 @@ export function db(): BetterSqlite3.Database {
   return g.__omoDb;
 }
 
+/**
+ * Runs `work` as one transaction, so a batch either lands whole or not at all.
+ * Import uses it: 56 rows half-written, with no way to tell which half, is a
+ * worse outcome than an import that failed and can simply be run again.
+ */
+export function inTransaction<T>(work: () => T): T {
+  const database = db();
+  if (database.inTransaction) return work(); // already inside one; don't nest
+  database.exec("BEGIN IMMEDIATE");
+  try {
+    const result = work();
+    database.exec("COMMIT");
+    return result;
+  } catch (error) {
+    database.exec("ROLLBACK");
+    throw error;
+  }
+}
+
 function open(): BetterSqlite3.Database {
   const file = resolve(process.env.DATABASE_PATH ?? "data/omo.db");
   mkdirSync(dirname(file), { recursive: true });

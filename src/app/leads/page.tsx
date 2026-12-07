@@ -3,9 +3,10 @@ import Link from "next/link";
 import { requirePermission } from "@/lib/auth";
 import { can } from "@/domain/roles";
 import { listLeads, type LeadListFilter, type LeadListRow } from "@/db/leads";
+import { buildLeadFilter, filterQuery } from "@/lib/lead-filter";
 import { listSources } from "@/db/sources";
 import { listUsers } from "@/db/users";
-import { LEAD_STATUSES, type LeadStatus } from "@/domain/lead-status";
+import { LEAD_STATUSES } from "@/domain/lead-status";
 import { AGE_GROUPS, LEARNING_NEEDS, STUDENT_TYPES, CONTACT_CHANNELS, CONTACT_RESULTS, SEASONS, STAGE_TYPES, optionLabel } from "@/domain/enums";
 import { Shell } from "@/components/Header";
 import { Icon } from "@/components/Icon";
@@ -30,32 +31,16 @@ export default async function LeadsPage({
   searchParams: SearchParams;
 }) {
   const user = await requirePermission("leads.view");
-  void user;
+  const canImport = can(user.role, "leads.import");
 
   const sp = await searchParams;
   const qPage = parseInt(String(sp.page ?? "1"), 10);
-  const qSearch = String(sp.q ?? "");
-  const qStatus = String(sp.status ?? "") as LeadStatus | "";
-  const qSource = parseInt(String(sp.source ?? ""), 10) || undefined;
-  const qAssistant = parseInt(String(sp.assistant ?? ""), 10) || undefined;
-  const qSeason = String(sp.season ?? "");
-  const qStage = String(sp.stage ?? "");
-  const qEntryFrom = String(sp.entryFrom ?? "");
-  const qEntryTo = String(sp.entryTo ?? "");
 
   const filter: LeadListFilter = {
+    ...buildLeadFilter(sp),
     limit: PAGE_SIZE,
     offset: (qPage - 1) * PAGE_SIZE,
   };
-  if (qSearch) filter.search = qSearch;
-  if (qStatus && LEAD_STATUSES.includes(qStatus as LeadStatus))
-    filter.status = qStatus as LeadStatus;
-  if (qSource) filter.sourceId = qSource;
-  if (qAssistant) filter.assistantId = qAssistant;
-  if ((SEASONS as readonly string[]).includes(qSeason)) filter.season = qSeason;
-  if ((STAGE_TYPES as readonly string[]).includes(qStage)) filter.stage = qStage;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(qEntryFrom)) filter.entryFrom = qEntryFrom;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(qEntryTo)) filter.entryTo = qEntryTo;
 
   const { rows, total } = listLeads(filter);
 
@@ -232,7 +217,22 @@ export default async function LeadsPage({
             locale={locale}
           />
         </div>
-        <div className="flex-shrink-0">
+        <div className="flex flex-shrink-0 flex-wrap items-center gap-2">
+          {canImport && (
+            <Link href="/leads/import" className="btn btn-ghost">
+              <Icon name="upload" />
+              {t("import.action")}
+            </Link>
+          )}
+          {/*
+            A plain link, not a button: the browser downloads it, so there is
+            no spinner to manage and the file arrives even if React is busy.
+            It carries the current filters, so Export means what is on screen.
+          */}
+          <a href={`/leads/export${filterQuery(sp)}`} className="btn btn-ghost">
+            <Icon name="download" />
+            {t("export.action")}
+          </a>
           <AddLeadModal
             sources={sources}
             assistants={assistants}

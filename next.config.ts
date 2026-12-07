@@ -53,13 +53,23 @@ if (isDev) {
   );
 }
 
+/**
+ * Lead import posts the spreadsheet to a Server Action, and the default cap
+ * is 1 MB — about 2,000 rows of this shape, but far fewer once a file carries
+ * formatting or a second sheet. The import itself refuses anything past
+ * IMPORT_ROW_LIMIT, so this only has to be generous enough to let that check
+ * be the one that speaks, instead of an opaque body-size failure.
+ */
+const serverActions = { bodySizeLimit: "10mb" as const };
+
 const nextConfig: NextConfig = {
-  ...(isDev
-    ? {
-        allowedDevOrigins: devOrigins,
-        experimental: { serverActions: { allowedOrigins: devOrigins } },
-      }
-    : {}),
+  experimental: {
+    serverActions: {
+      ...serverActions,
+      ...(isDev ? { allowedOrigins: devOrigins } : {}),
+    },
+  },
+  ...(isDev ? { allowedDevOrigins: devOrigins } : {}),
   // This is a login-gated, fully dynamic app (everything depends on who is
   // signed in), so there is no static shell to optimise. cacheComponents and
   // partialPrefetching from the starter template are deliberately left off to
