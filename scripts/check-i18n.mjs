@@ -37,6 +37,55 @@ for (const c of codes) {
   if (!zh.has(`LeadStatus.${c}`)) errors.push(`no zh-Hant label for status: ${c}`);
 }
 
+// ── Parameterised messages must be called with their parameters ──
+// next-intl fills {count} in when the message is asked for. Ask without it and
+// you get a FORMATTING_ERROR, which renders the key path on the page: loud in
+// dev, silently fine in a production build. That gap is why this is checked
+// here rather than left to be noticed by eye.
+//
+// Only calls with a single string-literal key are examined. A call with a
+// computed key, or with any second argument, is skipped — this looks for the
+// one shape that is always wrong, not for every shape that might be.
+const SRC_DIRS = ["src"];
+const files = [];
+const walk = (dir) => {
+  for (const e of readdirSync(join(root, dir), { withFileTypes: true })) {
+    const p = `${dir}/${e.name}`;
+    if (e.isDirectory()) walk(p);
+    else if (/\.(ts|tsx)$/.test(e.name)) files.push(p);
+  }
+};
+SRC_DIRS.forEach(walk);
+
+// t("a.b") / ti('a.b') — captures the name so the namespace can be resolved,
+// and only matches when the closing bracket follows the string directly.
+const CALL = /\b([a-zA-Z_$][\w$]*)\(\s*(["'])([\w.]+)\2\s*\)/g;
+// const t = useTranslations("Leads.import")  /  await getTranslations("Leads")
+const BIND = /\b(?:const|let)\s+([a-zA-Z_$][\w$]*)\s*=\s*(?:await\s+)?(?:useTranslations|getTranslations)\(\s*(["'])([\w.]*)\2\s*\)/g;
+
+for (const file of files) {
+  const text = readFileSync(join(root, file), "utf8");
+  const namespaces = new Map();
+  for (const m of text.matchAll(BIND)) namespaces.set(m[1], m[3]);
+  if (namespaces.size === 0) continue;
+
+  for (const m of text.matchAll(CALL)) {
+    const ns = namespaces.get(m[1]);
+    if (ns === undefined) continue;
+    const key = ns ? `${ns}.${m[3]}` : m[3];
+    const message = en.get(key);
+    if (typeof message !== "string") continue;
+    const params = placeholders(message);
+    if (params) {
+      const line = text.slice(0, m.index).split("\n").length;
+      errors.push(
+        `${file}:${line} calls ${m[1]}("${m[3]}") with no values, but ` +
+          `"${key}" needs {${params.split(",").join("}, {")}}`,
+      );
+    }
+  }
+}
+
 // Docs parity
 const list = (l) => readdirSync(join(root, "docs", l)).filter((f) => f.endsWith(".md")).sort();
 const enDocs = list("en");

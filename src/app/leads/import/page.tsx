@@ -5,75 +5,11 @@ import { Icon } from "@/components/Icon";
 import { requirePermission } from "@/lib/auth";
 import { headersFor, LEAD_COLUMNS } from "@/lib/lead-columns";
 import { IMPORT_ROW_LIMIT } from "@/lib/lead-import";
-import { ImportClient, type ImportLabels } from "./ImportClient";
-
-const ISSUE_CODES = [
-  "missingName",
-  "unknownSource",
-  "unknownAssistant",
-  "unknownSales",
-  "notAssistant",
-  "notSales",
-  "badDate",
-  "badTime",
-  "badWeeks",
-  "unknownOption",
-  "tooLong",
-  "duplicateInFile",
-  "duplicateInSystem",
-] as const;
-
-const FATAL_CODES = [
-  "noFile",
-  "tooBig",
-  "noSheet",
-  "noHeader",
-  "empty",
-  "tooManyRows",
-  "unreadable",
-  "permissionDenied",
-] as const;
+import { ImportClient } from "./ImportClient";
 
 export default async function ImportLeadsPage() {
   await requirePermission("leads.import");
-  const [t, ti] = await Promise.all([
-    getTranslations("Leads"),
-    getTranslations("Leads.import"),
-  ]);
-
-  const labels: ImportLabels = {
-    choose: ti("choose"),
-    chosen: ti("chosen"),
-    preview: ti("preview"),
-    checkExisting: ti("checkExisting"),
-    analysing: ti("analysing"),
-    importing: ti("importing"),
-    importButton: ti("importButton"),
-    startOver: ti("startOver"),
-    done: ti("done"),
-    backToLeads: ti("backToLeads"),
-    sheet: ti("sheet"),
-    ignoredColumns: ti("ignoredColumns"),
-    summaryTotal: ti("summaryTotal"),
-    summaryReady: ti("summaryReady"),
-    summarySkipped: ti("summarySkipped"),
-    summaryWarnings: ti("summaryWarnings"),
-    row: ti("row"),
-    name: t("name"),
-    contact: ti("contact"),
-    entryDate: t("entryDate"),
-    problems: ti("problems"),
-    noProblems: ti("noProblems"),
-    skipped: ti("skipped"),
-    showAll: ti("showAll"),
-    showProblems: ti("showProblems"),
-    more: ti("more"),
-    issues: Object.fromEntries(ISSUE_CODES.map((c) => [c, ti(`issue.${c}`)])),
-    fatal: Object.fromEntries(FATAL_CODES.map((c) => [c, ti(`fatal.${c}`)])),
-    columns: Object.fromEntries(
-      LEAD_COLUMNS.map((c) => [c.key, ti(`column.${c.key}`)]),
-    ),
-  };
+  const ti = await getTranslations("Leads.import");
 
   return (
     <Shell title={ti("title")} subtitle={ti("subtitle")}>
@@ -93,7 +29,7 @@ export default async function ImportLeadsPage() {
         </a>
       </div>
 
-      <ImportClient labels={labels} />
+      <ImportClient />
 
       {/* ── What the file needs to look like ── */}
       <details className="glass mt-6 p-5 text-sm">

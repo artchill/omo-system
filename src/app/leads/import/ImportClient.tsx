@@ -1,71 +1,50 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useRef, useState, useTransition } from "react";
 import { Icon } from "@/components/Icon";
 import type { LeadColumnKey } from "@/lib/lead-columns";
 import type { ImportReport, ReportRow } from "./actions";
 import { previewImportAction, runImportAction } from "./actions";
 
-export type ImportLabels = {
-  choose: string;
-  chosen: string;
-  preview: string;
-  checkExisting: string;
-  analysing: string;
-  importing: string;
-  importButton: string;
-  startOver: string;
-  done: string;
-  backToLeads: string;
-  sheet: string;
-  ignoredColumns: string;
-  summaryTotal: string;
-  summaryReady: string;
-  summarySkipped: string;
-  summaryWarnings: string;
-  row: string;
-  name: string;
-  contact: string;
-  entryDate: string;
-  problems: string;
-  noProblems: string;
-  skipped: string;
-  showAll: string;
-  showProblems: string;
-  more: string;
-  /** Keyed by issue code, each taking a {value}. */
-  issues: Record<string, string>;
-  /** Column header by key, for naming where an issue came from. */
-  columns: Record<string, string>;
-  fatal: Record<string, string>;
-};
+/**
+ * The counts above cover every row; the table is only how you read them, and
+ * a few thousand rows would make the page crawl for no extra information.
+ */
+const PREVIEW_ROWS = 300;
 
-function Issue({
-  issue,
-  labels,
-}: {
-  issue: ReportRow["issues"][number];
-  labels: ImportLabels;
-}) {
+/**
+ * Messages are read here rather than handed down as finished strings.
+ *
+ * Several of them carry a count or a value, and next-intl fills those in at
+ * the moment it is asked for the message. Passing the raw "{count} rows read"
+ * out to be patched up by hand instead makes it a formatting error, which
+ * renders as the key path — visible in dev, silently fine in a production
+ * build, which is a difference worth never relying on. The provider in the
+ * root layout puts the same messages on this side, so the component asks for
+ * what it needs with the numbers already in hand.
+ */
+function Issue({ issue }: { issue: ReportRow["issues"][number] }) {
+  const t = useTranslations("Leads.import");
   const column =
-    issue.column === "row" ? "" : labels.columns[issue.column as LeadColumnKey] ?? issue.column;
-  const text = (labels.issues[issue.code] ?? issue.code)
-    .replace("{value}", issue.value ?? "")
-    .replace("{column}", column);
+    issue.column === "row" ? "" : t(`column.${issue.column as LeadColumnKey}`);
   return (
     <li className="flex items-start gap-1.5">
       <span
         className={`mt-1.5 size-1.5 shrink-0 rounded-full ${issue.level === "error" ? "bg-bad" : "bg-warn"}`}
       />
-      <span className={issue.level === "error" ? "text-bad" : ""}>{text}</span>
+      <span className={issue.level === "error" ? "text-bad" : ""}>
+        {t(`issue.${issue.code}`, { value: issue.value ?? "", column })}
+      </span>
     </li>
   );
 }
 
-const PREVIEW_ROWS = 300;
+export function ImportClient() {
+  const t = useTranslations("Leads.import");
+  const tl = useTranslations("Leads");
 
-export function ImportClient({ labels }: { labels: ImportLabels }) {
   const [file, setFile] = useState<File | null>(null);
   const [checkExisting, setCheckExisting] = useState(true);
   const [report, setReport] = useState<ImportReport | null>(null);
@@ -94,8 +73,6 @@ export function ImportClient({ labels }: { labels: ImportLabels }) {
 
   const rows = report?.rows ?? [];
   const matching = onlyProblems ? rows.filter((r) => r.issues.length > 0) : rows;
-  // The counts above cover every row; the table is only how you read them, and
-  // a few thousand of them would make the page crawl for no extra information.
   const shown = matching.slice(0, PREVIEW_ROWS);
   const hidden = matching.length - shown.length;
 
@@ -121,7 +98,7 @@ export function ImportClient({ labels }: { labels: ImportLabels }) {
               onClick={() => send(previewImportAction, setReport)}
               className="btn btn-primary disabled:opacity-40"
             >
-              {pending && !report ? labels.analysing : labels.preview}
+              {pending && !report ? t("analysing") : t("preview")}
             </button>
           </div>
 
@@ -135,7 +112,7 @@ export function ImportClient({ labels }: { labels: ImportLabels }) {
                 setReport(null);
               }}
             />
-            {labels.checkExisting}
+            {t("checkExisting")}
           </label>
         </div>
       )}
@@ -143,7 +120,7 @@ export function ImportClient({ labels }: { labels: ImportLabels }) {
       {/* ── Something was wrong with the file itself ── */}
       {report && !report.ok && (
         <p role="alert" className="rounded-xl border border-bad/40 bg-bad/10 px-4 py-3 text-sm text-bad">
-          {labels.fatal[report.fatal ?? "unreadable"] ?? labels.fatal.unreadable}
+          {t(`fatal.${report.fatal ?? "unreadable"}`)}
         </p>
       )}
 
@@ -152,34 +129,34 @@ export function ImportClient({ labels }: { labels: ImportLabels }) {
         <>
           {finished && (
             <p role="status" className="rounded-xl border border-good/40 bg-good/10 px-4 py-3 text-sm text-good">
-              {labels.done.replace("{count}", String(report.imported ?? 0))}
+              {t("done", { count: report.imported ?? 0 })}
             </p>
           )}
 
           <div className="glass p-5">
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
               <span className="text-muted">
-                {labels.sheet}: <span className="text-foreground">{report.sheetName}</span>
+                {t("sheet")}: <span className="text-foreground">{report.sheetName}</span>
               </span>
-              <span>{labels.summaryTotal.replace("{count}", String(report.counts.total))}</span>
+              <span>{t("summaryTotal", { count: report.counts.total })}</span>
               <span className="text-good">
-                {labels.summaryReady.replace("{count}", String(report.counts.ready))}
+                {t("summaryReady", { count: report.counts.ready })}
               </span>
               {report.counts.warnings > 0 && (
                 <span className="text-warn">
-                  {labels.summaryWarnings.replace("{count}", String(report.counts.warnings))}
+                  {t("summaryWarnings", { count: report.counts.warnings })}
                 </span>
               )}
               {report.counts.skipped > 0 && (
                 <span className="text-bad">
-                  {labels.summarySkipped.replace("{count}", String(report.counts.skipped))}
+                  {t("summarySkipped", { count: report.counts.skipped })}
                 </span>
               )}
             </div>
 
             {report.unknownHeaders && report.unknownHeaders.length > 0 && (
               <p className="mt-3 text-xs text-muted">
-                {labels.ignoredColumns}: {report.unknownHeaders.join("、")}
+                {t("ignoredColumns")}: {report.unknownHeaders.join("、")}
               </p>
             )}
 
@@ -198,20 +175,20 @@ export function ImportClient({ labels }: { labels: ImportLabels }) {
                     className="btn btn-primary disabled:opacity-40"
                   >
                     {pending
-                      ? labels.importing
-                      : labels.importButton.replace("{count}", String(report.counts.ready))}
+                      ? t("importing")
+                      : t("importButton", { count: report.counts.ready })}
                   </button>
                   <button type="button" onClick={reset} className="btn btn-ghost">
-                    {labels.startOver}
+                    {t("startOver")}
                   </button>
                 </>
               ) : (
                 <>
                   <Link href="/leads" className="btn btn-primary">
-                    {labels.backToLeads}
+                    {t("backToLeads")}
                   </Link>
                   <button type="button" onClick={reset} className="btn btn-ghost">
-                    {labels.startOver}
+                    {t("startOver")}
                   </button>
                 </>
               )}
@@ -222,7 +199,7 @@ export function ImportClient({ labels }: { labels: ImportLabels }) {
                   onClick={() => setOnlyProblems((v) => !v)}
                   className="btn btn-ghost text-xs"
                 >
-                  {onlyProblems ? labels.showAll : labels.showProblems}
+                  {onlyProblems ? t("showAll") : t("showProblems")}
                 </button>
               )}
             </div>
@@ -233,11 +210,11 @@ export function ImportClient({ labels }: { labels: ImportLabels }) {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-edge text-left text-xs font-medium uppercase tracking-wider text-muted">
-                  <th className="w-16 px-4 py-3">{labels.row}</th>
-                  <th className="px-4 py-3">{labels.name}</th>
-                  <th className="px-4 py-3">{labels.contact}</th>
-                  <th className="w-28 px-4 py-3">{labels.entryDate}</th>
-                  <th className="px-4 py-3">{labels.problems}</th>
+                  <th className="w-16 px-4 py-3">{t("row")}</th>
+                  <th className="px-4 py-3">{tl("name")}</th>
+                  <th className="px-4 py-3">{t("contact")}</th>
+                  <th className="w-28 px-4 py-3">{tl("entryDate")}</th>
+                  <th className="px-4 py-3">{t("problems")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-edge">
@@ -250,7 +227,7 @@ export function ImportClient({ labels }: { labels: ImportLabels }) {
                       </span>
                       {!r.willImport && (
                         <span className="ml-2 text-[0.65rem] font-medium text-bad">
-                          {labels.skipped}
+                          {t("skipped")}
                         </span>
                       )}
                     </td>
@@ -265,12 +242,12 @@ export function ImportClient({ labels }: { labels: ImportLabels }) {
                       {r.issues.length === 0 ? (
                         <span className="inline-flex items-center gap-1.5 text-good">
                           <Icon name="check" />
-                          {labels.noProblems}
+                          {t("noProblems")}
                         </span>
                       ) : (
                         <ul className="space-y-1">
                           {r.issues.map((issue, i) => (
-                            <Issue key={i} issue={issue} labels={labels} />
+                            <Issue key={i} issue={issue} />
                           ))}
                         </ul>
                       )}
@@ -281,7 +258,7 @@ export function ImportClient({ labels }: { labels: ImportLabels }) {
             </table>
             {hidden > 0 && (
               <p className="border-t border-edge px-4 py-3 text-xs text-muted">
-                {labels.more.replace("{count}", String(hidden))}
+                {t("more", { count: hidden })}
               </p>
             )}
           </div>
