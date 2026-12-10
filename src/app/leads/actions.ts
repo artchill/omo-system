@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { requireUser } from "@/lib/auth";
-import { can } from "@/domain/roles";
+import { can, canSeeLead, type Role } from "@/domain/roles";
 import { LEAD_STATUSES, type LeadStatus } from "@/domain/lead-status";
 import { insertAuditLog } from "@/db/audit-log";
 import {
@@ -18,7 +18,11 @@ import { findUserById } from "@/db/users";
 import { findSubSourceById } from "@/db/sources";
 import { insertContactLog } from "@/db/contact-logs";
 import { insertStageEvent } from "@/db/stage-events";
-import { insertConsultInvite, updateConsultAttendance } from "@/db/consult-invites";
+import {
+  findConsultInviteById,
+  insertConsultInvite,
+  updateConsultAttendance,
+} from "@/db/consult-invites";
 import { insertDeal, type NewDeal } from "@/db/deals";
 import { getCommissionDefaults, isPeakSeason } from "@/db/settings";
 import {
@@ -89,6 +93,16 @@ function resolveSubSource(
   return sub.active === 1 || sub.id === currentId ? sub.id : null;
 }
 
+/**
+ * The lead, if this person may work on it. A lead that doesn't exist and one
+ * that isn't theirs read the same, so an assistant can't use an id to learn
+ * which leads exist. Every action below that takes a lead id goes through it.
+ */
+function leadFor(user: { id: number; role: Role }, id: number) {
+  const lead = id ? findLeadById(id) : undefined;
+  return lead && canSeeLead(user, lead) ? lead : undefined;
+}
+
 // ── Create Lead ───────────────────────────────────────────────────
 export async function createLeadAction(fd: FormData) {
   const user = await requireUser();
@@ -150,7 +164,7 @@ export async function updateLeadAction(fd: FormData) {
   if (!can(user.role, "leads.edit")) return { error: "permissionDenied" as const };
 
   const id = parseInt(String(fd.get("id") ?? "0"), 10);
-  const existing = findLeadById(id);
+  const existing = leadFor(user, id);
   if (!existing) return { error: "leadNotFound" as const };
 
   const fields: Record<string, unknown> = {};
@@ -195,8 +209,13 @@ export async function updateLeadAction(fd: FormData) {
     }
   }
 
-  // Source / assistant / sales
-  for (const key of ["source_id", "assistant_id", "sales_id"]) {
+  // Source / assistant / sales. Who a lead is assigned to is only changed by
+  // someone allowed to assign: for anyone else those fields are ignored, not
+  // cleared — a form without them must not unassign the lead.
+  const assignable = can(user.role, "leads.assign")
+    ? ["source_id", "assistant_id", "sales_id"]
+    : ["source_id"];
+  for (const key of assignable) {
     const val = parseInt(String(fd.get(key) ?? ""), 10) || null;
     const oldVal = (existing as Record<string, unknown>)[key];
     if (val !== oldVal) {
@@ -249,9 +268,9 @@ export async function assignAssistantAction(
   assistantId: number | null,
 ): Promise<{ error?: "permissionDenied" | "leadNotFound" | "generic" }> {
   const user = await requireUser();
-  if (!can(user.role, "leads.edit")) return { error: "permissionDenied" };
+  if (!can(user.role, "leads.assign")) return { error: "permissionDenied" };
 
-  const lead = findLeadById(leadId);
+  const lead = leadFor(user, leadId);
   if (!lead) return { error: "leadNotFound" };
 
   if (assistantId !== null) {
@@ -286,7 +305,7 @@ export async function changeStatusAction(fd: FormData) {
   const status = cleanText(fd.get("status"), 30) as LeadStatus;
   if (!LEAD_STATUSES.includes(status)) return { error: "generic" as const };
 
-  const existing = findLeadById(id);
+  const existing = leadFor(user, id);
   if (!existing) return { error: "leadNotFound" as const };
 
   const oldStatus = existing.status;
@@ -316,6 +335,7 @@ export async function archiveLeadAction(fd: FormData) {
   if (!can(user.role, "leads.edit")) return { error: "permissionDenied" as const };
 
   const id = parseInt(String(fd.get("id") ?? "0"), 10);
+  if (!leadFor(user, id)) return { error: "leadNotFound" as const };
   archiveLead(id);
   insertAuditLog({
     user_id: user.id,
@@ -335,7 +355,7 @@ export async function softDeleteLeadAction(fd: FormData) {
   if (!can(user.role, "leads.delete")) return { error: "permissionDenied" as const };
 
   const id = parseInt(String(fd.get("id") ?? "0"), 10);
-  const existing = findLeadById(id);
+  const existing = leadFor(user, id);
   if (!existing) return { error: "leadNotFound" as const };
 
   softDeleteLead(id);
@@ -355,6 +375,7 @@ export async function softDeleteLeadAction(fd: FormData) {
 export async function addContactLogAction(fd: FormData) {
   const user = await requireUser();
   const leadId = parseInt(String(fd.get("lead_id") ?? "0"), 10);
+  if (!leadFor(user, leadId)) return { error: "leadNotFound" as const };
   const channel = cleanText(fd.get("channel"), 20);
   const result = cleanText(fd.get("result"), 20);
   const note = cleanText(fd.get("note"), 1000);
@@ -390,6 +411,7 @@ export async function addContactLogAction(fd: FormData) {
 export async function addStageEventAction(fd: FormData) {
   const user = await requireUser();
   const leadId = parseInt(String(fd.get("lead_id") ?? "0"), 10);
+  if (!leadFor(user, leadId)) return { error: "leadNotFound" as const };
   const stage = cleanText(fd.get("stage"), 20);
   const eventDate = cleanText(fd.get("event_date"), 10) || todayISO();
   const note = cleanText(fd.get("note"), 1000);
@@ -414,6 +436,7 @@ export async function addStageEventAction(fd: FormData) {
 export async function addConsultInviteAction(fd: FormData) {
   const user = await requireUser();
   const leadId = parseInt(String(fd.get("lead_id") ?? "0"), 10);
+  if (!leadFor(user, leadId)) return { error: "leadNotFound" as const };
   const scheduledAt = cleanText(fd.get("scheduled_at"), 20) || undefined;
 
   insertConsultInvite({ lead_id: leadId, invited_by: user.id, scheduled_at: scheduledAt });
@@ -433,7 +456,11 @@ export async function addConsultInviteAction(fd: FormData) {
 export async function updateAttendanceAction(fd: FormData) {
   const user = await requireUser();
   const id = parseInt(String(fd.get("id") ?? "0"), 10);
-  const leadId = parseInt(String(fd.get("lead_id") ?? "0"), 10);
+  // The invite says which lead it belongs to; a posted lead_id could name a
+  // lead of one's own while the invite id points at someone else's.
+  const invite = findConsultInviteById(id);
+  if (!invite || !leadFor(user, invite.lead_id)) return { error: "leadNotFound" as const };
+  const leadId = invite.lead_id;
   const attendance = cleanText(fd.get("attendance"), 20);
   const absentReason = cleanText(fd.get("absent_reason"), 100);
 
@@ -459,7 +486,7 @@ export async function registerDealAction(fd: FormData) {
   if (!can(user.role, "deals.create")) return { error: "permissionDenied" as const };
 
   const leadId = parseInt(String(fd.get("lead_id") ?? "0"), 10);
-  const existing = findLeadById(leadId);
+  const existing = leadFor(user, leadId);
   if (!existing) return { error: "leadNotFound" as const };
 
   const defaults = getCommissionDefaults();
@@ -554,6 +581,7 @@ export async function addLeadNoteAction(fd: FormData) {
   if (!can(user.role, "leads.edit")) return { error: "permissionDenied" as const };
 
   const leadId = parseInt(String(fd.get("lead_id") ?? "0"), 10);
+  if (!leadFor(user, leadId)) return { error: "leadNotFound" as const };
   const body = cleanText(fd.get("body"), 4000);
   if (!leadId || !body) return { error: "generic" as const };
 
@@ -576,6 +604,7 @@ export async function updateLeadNoteAction(fd: FormData) {
   const body = cleanText(fd.get("body"), 4000);
   const existing = findLeadNoteById(id);
   if (!existing || !body) return { error: "generic" as const };
+  if (!leadFor(user, existing.lead_id)) return { error: "permissionDenied" as const };
 
   // A note is the author's own words — only they or an admin may rewrite it.
   if (existing.user_id !== user.id && user.role !== "admin") {
@@ -600,6 +629,7 @@ export async function deleteLeadNoteAction(fd: FormData) {
   const id = parseInt(String(fd.get("id") ?? "0"), 10);
   const existing = findLeadNoteById(id);
   if (!existing) return { error: "generic" as const };
+  if (!leadFor(user, existing.lead_id)) return { error: "permissionDenied" as const };
 
   if (existing.user_id !== user.id && user.role !== "admin") {
     return { error: "permissionDenied" as const };

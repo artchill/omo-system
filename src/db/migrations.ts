@@ -424,4 +424,28 @@ export const MIGRATIONS: { id: number; sql: string }[] = [
        WHERE sub_source <> '' AND source_id IS NOT NULL;
     `,
   },
+  {
+    // 9 — when a lead was handed to its current assistant
+    id: 9,
+    sql: `
+      -- Set whenever the assistant changes, cleared when nobody is assigned.
+      -- Kept apart from contact logs on purpose: "processed" means "has a
+      -- contact log", and an assignment entry there would mark every
+      -- assigned lead processed.
+      ALTER TABLE leads ADD COLUMN assistant_assigned_at TEXT;
+
+      -- Existing leads: the latest audit entry that gave the lead its current
+      -- assistant (an edit or a quick-assign), otherwise the moment the lead
+      -- was created, which is when an assistant chosen on the form was set.
+      UPDATE leads
+         SET assistant_assigned_at = COALESCE(
+               (SELECT a.at FROM audit_log a
+                 WHERE a.lead_id = leads.id
+                   AND json_valid(a.changes)
+                   AND json_extract(a.changes, '$.assistant_id[1]') = leads.assistant_id
+                 ORDER BY a.id DESC LIMIT 1),
+               leads.created_at)
+       WHERE assistant_id IS NOT NULL;
+    `,
+  },
 ];

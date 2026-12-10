@@ -35,7 +35,7 @@ import { PageSizeSelect } from "./PageSizeSelect";
 import { AssistantSelect } from "./AssistantSelect";
 import { EditLeadModal } from "./EditLeadModal";
 import { StageChip, isStage } from "./StageChip";
-import { formatDateTime, toISODate } from "@/lib/format";
+import { formatDateTime, toISODate, toShortDateTime } from "@/lib/format";
 
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -47,7 +47,10 @@ export default async function LeadsPage({
 }) {
   const user = await requirePermission("leads.view");
   const canImport = can(user.role, "leads.import");
-  const canEdit = can(user.role, "leads.edit");
+  const canAssign = can(user.role, "leads.assign");
+  // Without view_all, the list is this person's own leads, whatever the
+  // address asks for: the assistant filter below is pinned to them.
+  const ownOnly = !can(user.role, "leads.view_all");
 
   const sp = await searchParams;
   // Anything that isn't a page number — "abc", 0, -3 — is page 1, rather
@@ -62,6 +65,7 @@ export default async function LeadsPage({
 
   const filter: LeadListFilter = {
     ...buildLeadFilter(sp),
+    ...(ownOnly ? { assistantId: user.id } : {}),
     limit: pageSize,
     offset: (qPage - 1) * pageSize,
   };
@@ -238,7 +242,8 @@ export default async function LeadsPage({
           <LeadFilters
             statuses={statusOptions}
             sources={sources}
-            assistants={assistants}
+            // Pinned to themselves anyway; a filter they can't change is noise.
+            assistants={ownOnly ? [] : assistants}
             seasons={seasonOptions}
             stages={stageFilterOptions}
             labels={filterLabels}
@@ -313,6 +318,11 @@ export default async function LeadsPage({
                   </td>
                   <td className="whitespace-nowrap px-5 py-3.5 text-xs tabular-nums text-muted">
                     {`${toISODate(lead.entry_date, "—")}${lead.entry_time ? ` ${lead.entry_time}` : ""}`}
+                    {lead.assistant_assigned_at && (
+                      <span className="mt-0.5 block text-[0.68rem] text-accent/80" title={t("assignedAt")}>
+                        {t("assignedShort")} {toShortDateTime(lead.assistant_assigned_at)}
+                      </span>
+                    )}
                   </td>
                   <td className="px-4 py-3.5">
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -369,7 +379,7 @@ export default async function LeadsPage({
                     )}
                   </td>
                   <td className="px-4 py-3.5 text-muted">
-                    {canEdit ? (
+                    {canAssign ? (
                       <AssistantSelect
                         leadId={lead.id}
                         leadName={lead.name}
@@ -421,6 +431,7 @@ export default async function LeadsPage({
                         sources={sources}
                         subSources={subSources}
                         assistants={assistants}
+                        canAssign={canAssign}
                         salesUsers={salesUsers}
                         ageGroups={ageGroupOptions}
                         needs={needOptions}
@@ -458,6 +469,12 @@ export default async function LeadsPage({
                 <div className="min-w-0">
                   <p className="mb-0.5 text-[0.7rem] tabular-nums text-muted">
                     {`${toISODate(lead.entry_date, "—")}${lead.entry_time ? ` ${lead.entry_time}` : ""}`}
+                    {lead.assistant_assigned_at && (
+                      <span className="text-accent/80">
+                        {" · "}
+                        {t("assignedShort")} {toShortDateTime(lead.assistant_assigned_at)}
+                      </span>
+                    )}
                   </p>
                   <h3 className="min-w-0 text-[0.95rem] font-semibold leading-snug text-foreground transition-colors group-hover:text-accent">
                     {lead.name}
@@ -522,7 +539,7 @@ export default async function LeadsPage({
                 {isStage(lead.latest_stage) && (
                   <StageChip stage={lead.latest_stage} label={tStage(lead.latest_stage)} />
                 )}
-                {canEdit ? (
+                {canAssign ? (
                   <span className="flex items-center gap-1.5 text-muted">
                     {t("assistant")}:
                     <AssistantSelect
@@ -574,6 +591,7 @@ export default async function LeadsPage({
                         sources={sources}
                         subSources={subSources}
                         assistants={assistants}
+                        canAssign={canAssign}
                         salesUsers={salesUsers}
                         ageGroups={ageGroupOptions}
                         needs={needOptions}

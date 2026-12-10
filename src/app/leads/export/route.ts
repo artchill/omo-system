@@ -1,6 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { listLeads, type LeadListRow } from "@/db/leads";
 import { AGE_GROUPS, LEARNING_NEEDS, optionLabel, STUDENT_TYPES } from "@/domain/enums";
+import { can } from "@/domain/roles";
 import { requirePermission } from "@/lib/auth";
 import { buildLeadWorkbook, type ExportLocale, type ExportRow } from "@/lib/lead-export";
 import { buildLeadFilter } from "@/lib/lead-filter";
@@ -10,7 +11,10 @@ import { todayISO } from "@/lib/format";
 const EXPORT_LIMIT = 20000;
 
 export async function GET(request: Request) {
-  await requirePermission("leads.view");
+  const user = await requirePermission("leads.view");
+  // The same rows the list shows: an assistant exports their own leads only,
+  // whatever filters the address carries.
+  const ownOnly = !can(user.role, "leads.view_all");
 
   const url = new URL(request.url);
   const params = Object.fromEntries(url.searchParams.entries());
@@ -52,7 +56,11 @@ export async function GET(request: Request) {
 
   let rows: ExportRow[] = [];
   if (!template) {
-    const { rows: leads } = listLeads({ ...buildLeadFilter(params), limit: EXPORT_LIMIT });
+    const { rows: leads } = listLeads({
+      ...buildLeadFilter(params),
+      ...(ownOnly ? { assistantId: user.id } : {}),
+      limit: EXPORT_LIMIT,
+    });
     rows = leads.map(toExportRow);
   }
 

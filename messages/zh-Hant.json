@@ -296,7 +296,9 @@
       "failed": "儲存失敗，已還原為原本的業務助理。"
     },
     "subSource": "來源細部分類",
-    "perPage": "每頁筆數"
+    "perPage": "每頁筆數",
+    "assignedAt": "指派給業助的時間",
+    "assignedShort": "指派"
   },
   "ContactLog": {
     "add": "新增聯繫",
@@ -464,8 +466,8 @@
     "valid": "有效數",
     "consultations": "諮詢數",
     "invites": "諮詢邀約",
-    "attended": "出席數",
-    "absent": "未出席",
+    "attended": "出席 {count}",
+    "absent": "未出席 {count}",
     "deals": "成交數",
     "dealAmount": "成交金額",
     "netAmount": "Net 金額",
@@ -485,7 +487,58 @@
     "pending": "未處理",
     "assistantComparison": "助理比較",
     "assigned": "被指派",
-    "noDashboard": "您的角色暫無權限檢視儀表板。"
+    "noDashboard": "您的角色暫無權限檢視儀表板。",
+    "range": {
+      "label": "統計區間",
+      "pick": "選擇日期區間",
+      "today": "今日",
+      "week": "本週",
+      "month": "本月",
+      "lastMonth": "上月",
+      "custom": "自訂區間"
+    },
+    "step": {
+      "leads": "名單",
+      "processed": "處理",
+      "valid": "有效",
+      "booked": "預約",
+      "consulted": "諮詢",
+      "deals": "成交"
+    },
+    "count": {
+      "leads": "名單數",
+      "processed": "處理數",
+      "valid": "有效數",
+      "booked": "預約諮詢數",
+      "consulted": "諮詢數",
+      "deals": "成交數"
+    },
+    "rate": {
+      "processed": "處理率",
+      "valid": "有效率",
+      "booked": "預約率",
+      "consulted": "諮詢率",
+      "deals": "成交率"
+    },
+    "ofStep": "佔{step} {pct}",
+    "basis": "名單數＝區間內新進或有任何動作的名單；各數字依事件發生的日期計算。",
+    "entered": "其中新進 {count} 筆",
+    "net": "Net（台幣）",
+    "newTable": {
+      "title": "新單比較",
+      "note": "進單日在區間內的名單，到目前為止各走到哪一步（後續步驟可能發生在區間之後）。"
+    },
+    "allTable": {
+      "title": "全名單比較",
+      "note": "區間內發生的所有動作，不論名單何時進來；舊名單在區間內的進展也算在這裡。"
+    },
+    "ratesLegend": "數字下方：佔名單數 · 佔上一步",
+    "col": {
+      "assistant": "助理名"
+    },
+    "unassigned": "未指派",
+    "noAssistants": "還沒有業助。",
+    "teamTotal": "團隊合計"
   },
   "Errors": {
     "invalid": "電子郵件或密碼不正確。",

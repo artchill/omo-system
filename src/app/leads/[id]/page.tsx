@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { requirePermission } from "@/lib/auth";
-import { can } from "@/domain/roles";
+import { can, canSeeLead } from "@/domain/roles";
 import { findLeadById } from "@/db/leads";
 import { listDealsByLead } from "@/db/deals";
 import { listSources, listSourcesWithSubs } from "@/db/sources";
@@ -43,7 +43,10 @@ export default async function LeadDetailPage({ params }: PageProps) {
   const { id: idStr } = await params;
   const id = parseInt(idStr, 10);
   const lead = findLeadById(id);
-  if (!lead) return notFound();
+  // A lead that isn't yours looks exactly like one that doesn't exist, so an
+  // id typed into the address tells an assistant nothing.
+  if (!lead || !canSeeLead(user, lead)) return notFound();
+  const canAssign = can(user.role, "leads.assign");
 
   const [
     t, tc, ts, tCh, tCr, tSt, tCi, tD, tAg, tNeed, tStType, tPlan, tCampus, tErr, tCl,
@@ -442,6 +445,11 @@ export default async function LeadDetailPage({ params }: PageProps) {
                 <div>
                   <span className="block text-[0.8rem] text-muted">{t("assistant")}</span>
                   <p>{lead.assistant_name}</p>
+                  {lead.assistant_assigned_at && (
+                    <p className="text-xs text-muted">
+                      {t("assignedAt")}: {formatDateTime(lead.assistant_assigned_at, locale)}
+                    </p>
+                  )}
                 </div>
               )}
               {lead.sales_name && (
@@ -495,6 +503,7 @@ export default async function LeadDetailPage({ params }: PageProps) {
           <div className="flex flex-shrink-0 items-center gap-2">
           {can(user.role, "leads.edit") && (
             <EditLeadModal
+              canAssign={canAssign}
               lead={{
                 id: lead.id,
                 name: lead.name,

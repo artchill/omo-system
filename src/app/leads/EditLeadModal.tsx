@@ -33,6 +33,12 @@ interface Props {
   };
   sources: Option[];
   subSources: SubSourceOption[];
+  /**
+   * Whether assistant and sales may be changed here. Without it they show but
+   * are locked: assistants work leads, they don't hand them out. The server
+   * ignores these fields for them either way.
+   */
+  canAssign?: boolean;
   assistants: Option[];
   salesUsers: Option[];
   ageGroups: Option[];
@@ -47,6 +53,7 @@ export function EditLeadModal({
   lead,
   sources,
   subSources,
+  canAssign = true,
   assistants,
   salesUsers,
   ageGroups,
@@ -128,7 +135,12 @@ export function EditLeadModal({
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block">
               <span className="mb-1 block text-xs text-muted">{labels.assistant}</span>
-              <select name="assistant_id" defaultValue={lead.assistant_id ?? ""} className="field w-full">
+              <select
+                name="assistant_id"
+                defaultValue={lead.assistant_id ?? ""}
+                disabled={!canAssign}
+                className="field w-full disabled:opacity-60"
+              >
                 <option value="">—</option>
                 {assistants.map((a) => (
                   <option key={a.value} value={a.value}>{a.label}</option>
@@ -137,7 +149,12 @@ export function EditLeadModal({
             </label>
             <label className="block">
               <span className="mb-1 block text-xs text-muted">{labels.sales}</span>
-              <select name="sales_id" defaultValue={lead.sales_id ?? ""} className="field w-full">
+              <select
+                name="sales_id"
+                defaultValue={lead.sales_id ?? ""}
+                disabled={!canAssign}
+                className="field w-full disabled:opacity-60"
+              >
                 <option value="">—</option>
                 {salesUsers.map((s) => (
                   <option key={s.value} value={s.value}>{s.label}</option>

@@ -55,3 +55,9 @@ export function updateConsultAttendance(
     )
     .run(attendance, absentReason, id);
 }
+
+export function findConsultInviteById(id: number): { id: number; lead_id: number } | undefined {
+  return db().prepare("SELECT id, lead_id FROM consult_invites WHERE id = ?").get(id) as
+    | { id: number; lead_id: number }
+    | undefined;
+}

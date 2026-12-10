@@ -296,7 +296,9 @@
       "failed": "Couldn't save — the previous assistant has been restored."
     },
     "subSource": "Sub-source",
-    "perPage": "Leads per page"
+    "perPage": "Leads per page",
+    "assignedAt": "Assigned to assistant",
+    "assignedShort": "Assigned"
   },
   "ContactLog": {
     "add": "Add contact",
@@ -464,8 +466,8 @@
     "valid": "Valid",
     "consultations": "Consultations",
     "invites": "Consult invites",
-    "attended": "Attended",
-    "absent": "Absent",
+    "attended": "{count} attended",
+    "absent": "{count} no-show",
     "deals": "Deals",
     "dealAmount": "Deal amount",
     "netAmount": "Net amount",
@@ -474,7 +476,7 @@
     "consultRate": "Consult rate",
     "validConsultRate": "Valid consult rate",
     "inviteRate": "Invite rate",
-    "attendRate": "Attendance rate",
+    "attendRate": "Attendance",
     "absentRate": "Absence rate",
     "dealRate": "Deal rate",
     "vsPrevious": "vs previous",
@@ -485,7 +487,58 @@
     "pending": "Pending",
     "assistantComparison": "Assistant comparison",
     "assigned": "Assigned",
-    "noDashboard": "Your role does not have dashboard access."
+    "noDashboard": "Your role does not have dashboard access.",
+    "range": {
+      "label": "Period",
+      "pick": "Pick dates",
+      "today": "Today",
+      "week": "This week",
+      "month": "This month",
+      "lastMonth": "Last month",
+      "custom": "Custom range"
+    },
+    "step": {
+      "leads": "leads",
+      "processed": "processed",
+      "valid": "valid",
+      "booked": "booked",
+      "consulted": "consulted",
+      "deals": "deals"
+    },
+    "count": {
+      "leads": "Leads",
+      "processed": "Processed",
+      "valid": "Valid",
+      "booked": "Booked consults",
+      "consulted": "Consultations",
+      "deals": "Deals"
+    },
+    "rate": {
+      "processed": "Processing rate",
+      "valid": "Valid rate",
+      "booked": "Booking rate",
+      "consulted": "Consult rate",
+      "deals": "Deal rate"
+    },
+    "ofStep": "{pct} of {step}",
+    "basis": "Leads = leads that came in or had any activity in the period. Each count uses the date the event happened.",
+    "entered": "{count} came in this period",
+    "net": "Net (TWD)",
+    "newTable": {
+      "title": "New leads by assistant",
+      "note": "Leads that came in during the period, and how far each has got so far — even if that step happened after the period."
+    },
+    "allTable": {
+      "title": "All leads by assistant",
+      "note": "Everything that happened in the period, whenever the lead came in. Progress on older leads counts here."
+    },
+    "ratesLegend": "Under each count: share of leads · share of the step before",
+    "col": {
+      "assistant": "Assistant"
+    },
+    "unassigned": "Unassigned",
+    "noAssistants": "No assistants yet.",
+    "teamTotal": "Team total"
   },
   "Errors": {
     "invalid": "Email or password is incorrect.",

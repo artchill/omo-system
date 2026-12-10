@@ -14,6 +14,8 @@ export type LeadRow = {
   /** Legacy free text from before sub-sources were a list. Not shown. */
   sub_source: string;
   assistant_id: number | null;
+  /** When the current assistant was given this lead; null if unassigned. */
+  assistant_assigned_at: string | null;
   sales_id: number | null;
   status: LeadStatus;
   name: string;
@@ -233,9 +235,9 @@ export function insertLead(l: NewLead): number {
         name, phone, email, line_id,
         age_group, need, student_type, note,
         expected_depart, expected_weeks, next_contact,
-        lead_note, season, entry_time,
+        lead_note, season, entry_time, assistant_assigned_at,
         created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, 'pending_contact', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, 'pending_contact', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       l.entry_date,
@@ -258,6 +260,7 @@ export function insertLead(l: NewLead): number {
       l.lead_note ?? "",
       l.season ?? "",
       l.entry_time ?? "",
+      l.assistant_id ? t : null,
       t,
       t,
     );
@@ -272,6 +275,11 @@ export function updateLead(
 ) {
   const sets: string[] = [];
   const vals: (string | number | null)[] = [];
+  // Changing the assistant restamps the assignment time here, so every path
+  // that reassigns — the edit form, quick-assign, anything later — gets it.
+  if ("assistant_id" in fields && !("assistant_assigned_at" in fields)) {
+    fields = { ...fields, assistant_assigned_at: fields.assistant_id ? now() : null };
+  }
   for (const [k, v] of Object.entries(fields)) {
     sets.push(`${k} = ?`);
     vals.push((v as string | number | null) ?? null);

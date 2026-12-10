@@ -136,3 +136,30 @@ test("migration 8 replaces the source list and carries leads across", () => {
   const subs = d.prepare("SELECT COUNT(*) n FROM sub_sources").get() as { n: number };
   assert.equal(subs.n, 14);
 });
+
+test("migration 9 backfills when each lead got its current assistant", () => {
+  const d = new DatabaseSync(":memory:");
+  for (const m of MIGRATIONS.filter((m) => m.id < 9)) d.exec(m.sql);
+  d.exec(`INSERT INTO users (id, email, name, password_hash, role, active, created_at, updated_at) VALUES
+    (1,'a@x','A','x','admin',1,'${t}','${t}'), (2,'b@x','B','x','assistant',1,'${t}','${t}'), (3,'c@x','C','x','assistant',1,'${t}','${t}')`);
+  const lead = (id: number, assistant: number | null, created: string) =>
+    d.prepare("INSERT INTO leads (id, name, entry_date, assistant_id, created_at, updated_at) VALUES (?,?,?,?,?,?)")
+      .run(id, `L${id}`, "2026-12-01", assistant, created, created);
+  const audit = (lead: number, changes: string, at: string) =>
+    d.prepare("INSERT INTO audit_log (user_id, lead_id, entity, action, changes, at) VALUES (1,?,?,?,?,?)")
+      .run(lead, "lead", "update", changes, at);
+
+  lead(1, 2, "2026-12-01T01:00:00.000Z"); // assigned on the form when created
+  lead(2, 3, "2026-12-01T01:00:00.000Z"); // reassigned twice; the latest to C counts
+  audit(2, JSON.stringify({ assistant_id: [null, 2] }), "2026-12-02T01:00:00.000Z");
+  audit(2, JSON.stringify({ assistant_id: [2, 3] }), "2026-12-03T01:00:00.000Z");
+  audit(2, JSON.stringify({ note: ["a", "b"] }), "2026-12-04T01:00:00.000Z");
+  lead(3, null, "2026-12-01T01:00:00.000Z"); // nobody: stays empty
+
+  d.exec(MIGRATIONS.find((m) => m.id === 9)!.sql);
+  const at = (id: number) =>
+    (d.prepare("SELECT assistant_assigned_at AS a FROM leads WHERE id = ?").get(id) as { a: string | null }).a;
+  assert.equal(at(1), "2026-12-01T01:00:00.000Z");
+  assert.equal(at(2), "2026-12-03T01:00:00.000Z");
+  assert.equal(at(3), null);
+});

@@ -40,6 +40,24 @@ export function toISODate(value: DateInput, fallback = ""): string {
 }
 
 /**
+ * "2026-12-11 14:20" in Taipei time — the compact form the lead list uses for
+ * 進單時間, so a second timestamp beside it reads the same way.
+ */
+export function toShortDateTime(value: DateInput, fallback = ""): string {
+  const d = toDate(value);
+  if (!d) return fallback;
+  const p = partsOf(d, {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+  return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`;
+}
+
+/**
  * Today in the team's timezone, as YYYY-MM-DD — the default for date fields.
  * Plain `new Date().toISOString()` would give the UTC date, which is still
  * yesterday for anyone working in Taipei before 08:00.
