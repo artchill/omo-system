@@ -34,6 +34,7 @@ import { AddRecordMenu } from "./AddRecordMenu";
 import { listLeadTimeline, type TimelineEntry } from "@/db/lead-timeline";
 import { listLeadNotes } from "@/db/lead-notes";
 import { formatDateTime } from "@/lib/format";
+import { FEATURES } from "@/domain/features";
 import { DealTab } from "./DealTab";
 
 type PageProps = { params: Promise<{ id: string }> };
@@ -312,6 +313,7 @@ export default async function LeadDetailPage({ params }: PageProps) {
                   stages={STAGE_TYPES.map((st) => ({ value: st, label: tSt(st) }))}
                   labels={addRecordLabels}
                 />
+                {FEATURES.registerDeal && (
                 <DealTab
                   leadId={id}
                   deals={deals}
@@ -322,6 +324,7 @@ export default async function LeadDetailPage({ params }: PageProps) {
                   labels={dealLabels}
                   triggerOnly
                 />
+                )}
               </>
             )}
           </div>

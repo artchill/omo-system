@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { requireUser } from "@/lib/auth";
+import { FEATURES } from "@/domain/features";
 import { can, canSeeLead, type Role } from "@/domain/roles";
 import { LEAD_STATUSES, type LeadStatus } from "@/domain/lead-status";
 import { insertAuditLog } from "@/db/audit-log";
@@ -483,6 +484,9 @@ export async function updateAttendanceAction(fd: FormData) {
 // ── Register Deal ─────────────────────────────────────────────────
 export async function registerDealAction(fd: FormData) {
   const user = await requireUser();
+  // Turned off for now (FEATURES.registerDeal); refused here too, not only
+  // hidden on the page.
+  if (!FEATURES.registerDeal) return { error: "permissionDenied" as const };
   if (!can(user.role, "deals.create")) return { error: "permissionDenied" as const };
 
   const leadId = parseInt(String(fd.get("lead_id") ?? "0"), 10);
