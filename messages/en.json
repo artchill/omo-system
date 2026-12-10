@@ -295,7 +295,8 @@
       "unassigned": "Unassigned",
       "failed": "Couldn't save — the previous assistant has been restored."
     },
-    "subSource": "Sub-source"
+    "subSource": "Sub-source",
+    "perPage": "Leads per page"
   },
   "ContactLog": {
     "add": "Add contact",

@@ -1,4 +1,5 @@
 import { getLocale, getTranslations } from "next-intl/server";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { requirePermission } from "@/lib/auth";
 import { can } from "@/domain/roles";
@@ -7,7 +8,19 @@ import { buildLeadFilter, filterQuery } from "@/lib/lead-filter";
 import { listSources, listSourcesWithSubs } from "@/db/sources";
 import { listUsers } from "@/db/users";
 import { LEAD_STATUSES } from "@/domain/lead-status";
-import { AGE_GROUPS, LEARNING_NEEDS, STUDENT_TYPES, CONTACT_CHANNELS, CONTACT_RESULTS, SEASONS, STAGE_TYPES, optionLabel } from "@/domain/enums";
+import {
+  AGE_GROUPS,
+  CONTACT_CHANNELS,
+  CONTACT_RESULTS,
+  DEFAULT_LEAD_PAGE_SIZE,
+  LEAD_PAGE_SIZE_COOKIE,
+  LEARNING_NEEDS,
+  SEASONS,
+  STAGE_TYPES,
+  STUDENT_TYPES,
+  leadPageSize,
+  optionLabel,
+} from "@/domain/enums";
 import { Shell } from "@/components/Header";
 import { Icon } from "@/components/Icon";
 import { LeadFilters } from "./LeadFilters";
@@ -18,12 +31,12 @@ import { QuickContactModal } from "./QuickContactModal";
 import { StopPropagation } from "./StopPropagation";
 import { ContactHint } from "./ContactHint";
 import { DualScrollX } from "@/components/DualScrollX";
+import { PageSizeSelect } from "./PageSizeSelect";
 import { AssistantSelect } from "./AssistantSelect";
 import { EditLeadModal } from "./EditLeadModal";
 import { StageChip, isStage } from "./StageChip";
 import { formatDateTime, toISODate } from "@/lib/format";
 
-const PAGE_SIZE = 20;
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -37,12 +50,20 @@ export default async function LeadsPage({
   const canEdit = can(user.role, "leads.edit");
 
   const sp = await searchParams;
-  const qPage = parseInt(String(sp.page ?? "1"), 10);
+  // Anything that isn't a page number — "abc", 0, -3 — is page 1, rather
+  // than a NaN or negative offset reaching the query.
+  const qPage = Math.max(1, parseInt(String(sp.page ?? "1"), 10) || 1);
+  // The address wins, so a shared link shows what its sender saw; otherwise
+  // the size this person last chose; otherwise the default.
+  const pageSize =
+    leadPageSize(sp.size) ??
+    leadPageSize((await cookies()).get(LEAD_PAGE_SIZE_COOKIE)?.value) ??
+    DEFAULT_LEAD_PAGE_SIZE;
 
   const filter: LeadListFilter = {
     ...buildLeadFilter(sp),
-    limit: PAGE_SIZE,
-    offset: (qPage - 1) * PAGE_SIZE,
+    limit: pageSize,
+    offset: (qPage - 1) * pageSize,
   };
 
   const { rows, total } = listLeads(filter);
@@ -575,7 +596,14 @@ export default async function LeadsPage({
         )}
       </div>
 
-      <Pagination total={total} pageSize={PAGE_SIZE} labels={pageLabels} />
+      {/* Always shown, even on a single page: choosing 100 must not hide the
+          control that changes it back. */}
+      {total > 0 && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+          <PageSizeSelect value={pageSize} />
+          <Pagination total={total} pageSize={pageSize} labels={pageLabels} />
+        </div>
+      )}
     </Shell>
   );
 }

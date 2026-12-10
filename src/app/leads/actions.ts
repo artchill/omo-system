@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { requireUser } from "@/lib/auth";
 import { can } from "@/domain/roles";
 import { LEAD_STATUSES, type LeadStatus } from "@/domain/lead-status";
@@ -29,6 +30,8 @@ import {
   SEASONS,
   STAGE_TYPES,
   STUDENT_TYPES,
+  LEAD_PAGE_SIZE_COOKIE,
+  leadPageSize,
 } from "@/domain/enums";
 import { cleanText } from "@/lib/validate";
 import {
@@ -613,4 +616,23 @@ export async function deleteLeadNoteAction(fd: FormData) {
 
   revalidatePath(`/leads/${existing.lead_id}`);
   return {};
+}
+
+// ── Leads per page ────────────────────────────────────────────────
+/**
+ * Remembers the chosen page size, so the list opens at it next time — from
+ * the sidebar, which carries no ?size=, as much as from a bookmark. Not
+ * httpOnly-sensitive: it is a number from a fixed list.
+ */
+export async function setLeadPageSize(value: number): Promise<{ ok: boolean }> {
+  await requireUser();
+  const size = leadPageSize(value);
+  if (!size) return { ok: false };
+  (await cookies()).set(LEAD_PAGE_SIZE_COOKIE, String(size), {
+    path: "/",
+    maxAge: 60 * 60 * 24 * 365,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+  });
+  return { ok: true };
 }

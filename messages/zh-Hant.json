@@ -295,7 +295,8 @@
       "unassigned": "未指派",
       "failed": "儲存失敗，已還原為原本的業務助理。"
     },
-    "subSource": "來源細部分類"
+    "subSource": "來源細部分類",
+    "perPage": "每頁筆數"
   },
   "ContactLog": {
     "add": "新增聯繫",

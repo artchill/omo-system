@@ -23,7 +23,7 @@ export function Pagination({ total, pageSize, labels }: Props) {
   }
 
   return (
-    <div className="mt-4 flex items-center justify-between gap-4">
+    <div className="flex items-center gap-4">
       <span className="text-xs text-muted">
         {labels.page.replace("{page}", String(currentPage)).replace("{total}", String(totalPages))}
       </span>

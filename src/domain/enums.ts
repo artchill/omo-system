@@ -145,3 +145,14 @@ export function optionLabel(
   if (!value) return fallback;
   return allowed.includes(value) ? t(value) : value;
 }
+
+/** How many leads one page of the list can show; 100 at most. */
+export const LEAD_PAGE_SIZES = [10, 20, 50, 100] as const;
+export const DEFAULT_LEAD_PAGE_SIZE = 20;
+export const LEAD_PAGE_SIZE_COOKIE = "omo_leads_per_page";
+
+/** A page size from the list, or undefined for anything else. */
+export function leadPageSize(raw: unknown): number | undefined {
+  const n = Number(raw);
+  return (LEAD_PAGE_SIZES as readonly number[]).includes(n) ? n : undefined;
+}
