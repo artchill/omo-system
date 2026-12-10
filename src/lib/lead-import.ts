@@ -28,7 +28,6 @@ export const IMPORT_ROW_LIMIT = 2000;
 
 export type IssueCode =
   | "missingName"
-  | "unknownSource"
   | "unknownAssistant"
   | "unknownSales"
   | "notAssistant"
@@ -57,6 +56,8 @@ export type ImportedLead = {
   email: string;
   line_id: string;
   source_id?: number;
+  /** Set instead of source_id when the source is created by this import. */
+  new_source?: string;
   sub_source: string;
   assistant_id?: number;
   sales_id?: number;
@@ -81,6 +82,10 @@ export type ParsedRow = {
 };
 
 export type ParseResult = {
+  /** Every sheet that could be imported, so the person can switch. */
+  sheets: string[];
+  /** Sources named in the file that the system does not have yet. */
+  newSources: string[];
   sheetName: string;
   /** Headers present in the file that no column claims. Ignored, not fatal. */
   unknownHeaders: string[];
@@ -187,34 +192,40 @@ type SheetMatch = {
   columns: Map<number, LeadColumnKey>;
   unknown: string[];
   score: number;
+  /** Carries W+'s own source columns, i.e. it is W+'s export, not a copy. */
+  native: boolean;
 };
 
 /**
- * Picks the sheet to read. The sample export from W+ ships four sheets — an
- * explanation, the raw W+ fields, the import layout, and a list of mappings to
- * confirm — and only one of them is the data. Rather than ask which, score
- * every sheet by how many of our columns it has and take the best, requiring
- * the name column so a sheet of prose can never win.
- *
- * The header is not assumed to be row 1 either: a title line above it is
- * common in a hand-made file.
+ * W+ names its source columns 來源大類 / 來源細項. A sheet that has them is
+ * W+'s own export; a sheet that maps them onto our names is a converted copy.
  */
-function pickSheet(workbook: ExcelJS.Workbook): SheetMatch | null {
+const WPLUS_SOURCE_HEADERS = new Set(["來源大類", "來源細項"].map(normalizeHeader));
+
+/**
+ * Finds every sheet that can be imported — any with a name column — at its
+ * best header row. The header is not assumed to be row 1: a title line above
+ * it is common in a hand-made file.
+ */
+function findSheets(workbook: ExcelJS.Workbook): SheetMatch[] {
   const index = buildHeaderIndex();
-  let best: SheetMatch | null = null;
+  const found: SheetMatch[] = [];
 
   for (const worksheet of workbook.worksheets) {
+    let best: SheetMatch | null = null;
     const limit = Math.min(worksheet.rowCount, 10);
     for (let r = 1; r <= limit; r++) {
       const columns = new Map<number, LeadColumnKey>();
       const unknown: string[] = [];
       const seen = new Set<LeadColumnKey>();
-      const row = worksheet.getRow(r);
+      let native = false;
 
-      row.eachCell({ includeEmpty: false }, (cell, colNumber) => {
+      worksheet.getRow(r).eachCell({ includeEmpty: false }, (cell, colNumber) => {
         const text = cellText(cell.value);
         if (!text) return;
-        const key = index.get(normalizeHeader(text));
+        const normalized = normalizeHeader(text);
+        if (WPLUS_SOURCE_HEADERS.has(normalized)) native = true;
+        const key = index.get(normalized);
         // First column wins when a header repeats, so a stray copy is ignored.
         if (key && !seen.has(key)) {
           seen.add(key);
@@ -225,24 +236,49 @@ function pickSheet(workbook: ExcelJS.Workbook): SheetMatch | null {
       });
 
       if (!seen.has("name")) continue;
-      const score = columns.size;
-      if (!best || score > best.score) {
-        best = { worksheet, headerRow: r, columns, unknown, score };
+      if (!best || columns.size > best.score) {
+        best = { worksheet, headerRow: r, columns, unknown, score: columns.size, native };
       }
     }
+    if (best) found.push(best);
   }
-  return best;
+  return found;
+}
+
+/**
+ * Which sheet to read when the person has not chosen one.
+ *
+ * W+'s own export wins over a converted copy even when the copy matches more
+ * of our columns, because W+ is where the leads come from: a copy can carry
+ * stand-in values — the sample file maps W+'s "OMO-Meta廣告" onto our "FB廣告"
+ * pending a decision — and the original never does. Otherwise, the sheet
+ * with the most recognised columns. Any sheet can still be picked by name.
+ */
+function defaultSheet(sheets: SheetMatch[]): SheetMatch {
+  const native = sheets.filter((s) => s.native);
+  const pool = native.length ? native : sheets;
+  return pool.reduce((a, b) => (b.score > a.score ? b : a));
 }
 
 // ── Main entry ────────────────────────────────────────────────────
 
 function unusable(fatal: ParseResult["fatal"]): ParseResult {
-  return { sheetName: "", unknownHeaders: [], missingColumns: [], rows: [], fatal };
+  return {
+    sheets: [],
+    newSources: [],
+    sheetName: "",
+    unknownHeaders: [],
+    missingColumns: [],
+    rows: [],
+    fatal,
+  };
 }
 
 export async function parseLeadWorkbook(
   data: ArrayBuffer,
   lookups: ImportLookups,
+  /** A sheet the person chose; ignored if it is not one that can be read. */
+  sheetName?: string,
 ): Promise<ParseResult> {
   const workbook = new ExcelJS.Workbook();
   try {
@@ -251,14 +287,18 @@ export async function parseLeadWorkbook(
     return unusable("unreadable");
   }
 
-  const match = pickSheet(workbook);
-  if (!match) return unusable(workbook.worksheets.length ? "noHeader" : "noSheet");
+  const sheets = findSheets(workbook);
+  if (sheets.length === 0) return unusable(workbook.worksheets.length ? "noHeader" : "noSheet");
+  const match = sheets.find((s) => s.worksheet.name === sheetName) ?? defaultSheet(sheets);
 
   const sourceByName = new Map(lookups.sources.map((s) => [norm(s.name), s]));
   const memberByName = new Map(lookups.members.map((m) => [norm(m.name), m]));
 
   const present = new Set(match.columns.values());
+  const newSources = new Map<string, string>(); // normalised → as first written
   const base: Omit<ParseResult, "rows" | "fatal"> = {
+    sheets: sheets.map((s) => s.worksheet.name),
+    newSources: [],
     sheetName: match.worksheet.name,
     unknownHeaders: [...new Set(match.unknown)],
     missingColumns: [],
@@ -296,14 +336,21 @@ export async function parseLeadWorkbook(
       issues.push({ level: "error", column: "name", code: "missingName" });
     }
 
-    // ── Source: must already exist. Importing must not invent one, or a
-    //    typo in the file quietly becomes a new source in the dropdown.
+    // ── Source: W+ is where leads come from, so its source names are the
+    //    ones to keep. A name the system lacks is added to Source Management
+    //    on import, with its level left for an admin to set; the preview lists
+    //    those names first, so a typo is visible before anything is created.
     let sourceId: number | undefined;
-    const sourceText = cells.get("source") ?? "";
+    let sourceName: string | undefined;
+    const sourceText = take("source", 50);
     if (sourceText) {
       const found = sourceByName.get(norm(sourceText));
-      if (found) sourceId = found.id;
-      else issues.push({ level: "warning", column: "source", code: "unknownSource", value: sourceText });
+      if (found) {
+        sourceId = found.id;
+      } else {
+        sourceName = newSources.get(norm(sourceText)) ?? sourceText;
+        newSources.set(norm(sourceText), sourceName);
+      }
     }
 
     // ── Assignees: likewise matched by name, never created.
@@ -411,6 +458,7 @@ export async function parseLeadWorkbook(
         email,
         line_id: lineId,
         source_id: sourceId,
+        new_source: sourceName,
         sub_source: take("sub_source", 100),
         assistant_id: assistantId,
         sales_id: salesId,
@@ -434,5 +482,5 @@ export async function parseLeadWorkbook(
   ).filter((k) => !present.has(k));
 
   if (rows.length === 0) return { ...base, rows: [], fatal: "empty" };
-  return { ...base, missingColumns: missing, rows };
+  return { ...base, newSources: [...newSources.values()], missingColumns: missing, rows };
 }

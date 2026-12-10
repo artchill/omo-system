@@ -13,12 +13,22 @@ import {
   findLeadById,
   findDuplicates,
 } from "@/db/leads";
+import { findUserById } from "@/db/users";
 import { insertContactLog } from "@/db/contact-logs";
 import { insertStageEvent } from "@/db/stage-events";
 import { insertConsultInvite, updateConsultAttendance } from "@/db/consult-invites";
 import { insertDeal, type NewDeal } from "@/db/deals";
 import { getCommissionDefaults, isPeakSeason } from "@/db/settings";
-import { CONTACT_CHANNELS, CONTACT_RESULTS, STAGE_TYPES, ATTENDANCE_VALUES, SEASONS } from "@/domain/enums";
+import {
+  AGE_GROUPS,
+  ATTENDANCE_VALUES,
+  CONTACT_CHANNELS,
+  CONTACT_RESULTS,
+  LEARNING_NEEDS,
+  SEASONS,
+  STAGE_TYPES,
+  STUDENT_TYPES,
+} from "@/domain/enums";
 import { cleanText } from "@/lib/validate";
 import {
   insertLeadNote,
@@ -39,6 +49,23 @@ function cleanSeason(raw: FormDataEntryValue | null): string {
   const v = cleanText(raw, 10);
   return (SEASONS as readonly string[]).includes(v) ? v : "";
 }
+
+/**
+ * An option field keeps a value only if it is one of the list's codes; anything
+ * else becomes "" (not chosen). The dropdowns only offer the codes, but a form
+ * post can carry any text, and a stray value would sit in the database with no
+ * label to show it by.
+ */
+function cleanOption(raw: FormDataEntryValue | null, allowed: readonly string[]): string {
+  const v = cleanText(raw, 30);
+  return allowed.includes(v) ? v : "";
+}
+
+const OPTION_FIELDS: Record<string, readonly string[]> = {
+  age_group: AGE_GROUPS,
+  need: LEARNING_NEEDS,
+  student_type: STUDENT_TYPES,
+};
 
 // ── Create Lead ───────────────────────────────────────────────────
 export async function createLeadAction(fd: FormData) {
@@ -71,9 +98,9 @@ export async function createLeadAction(fd: FormData) {
     phone,
     email,
     line_id: lineId,
-    age_group: cleanText(fd.get("age_group"), 20),
-    need: cleanText(fd.get("need"), 30),
-    student_type: cleanText(fd.get("student_type"), 20),
+    age_group: cleanOption(fd.get("age_group"), AGE_GROUPS),
+    need: cleanOption(fd.get("need"), LEARNING_NEEDS),
+    student_type: cleanOption(fd.get("student_type"), STUDENT_TYPES),
     note: cleanText(fd.get("note"), 1000),
     expected_depart: cleanText(fd.get("expected_depart"), 10) || undefined,
     expected_weeks: parseInt(String(fd.get("expected_weeks") ?? ""), 10) || undefined,
@@ -118,7 +145,9 @@ export async function updateLeadAction(fd: FormData) {
     if (val !== null) {
       const cleaned = key === "expected_weeks"
         ? (parseInt(String(val), 10) || null)
-        : cleanText(val, TEXT_LIMITS[key] ?? 254);
+        : key in OPTION_FIELDS
+          ? cleanOption(val, OPTION_FIELDS[key])
+          : cleanText(val, TEXT_LIMITS[key] ?? 254);
       const oldVal = (existing as Record<string, unknown>)[key];
       if (String(cleaned ?? "") !== String(oldVal ?? "")) {
         fields[key] = cleaned;
@@ -167,6 +196,49 @@ export async function updateLeadAction(fd: FormData) {
 
   revalidatePath(`/leads/${id}`);
   revalidatePath("/leads");
+  return {};
+}
+
+// ── Quick-assign assistant ────────────────────────────────────────
+/**
+ * Sets one column and nothing else. Deliberately not routed through
+ * updateLeadAction: that reads every assignment field off the form and treats
+ * an absent one as "clear it", so posting only an assistant would wipe the
+ * lead's source and sales person along the way.
+ *
+ * The person is checked here as well as in the dropdown, because the dropdown
+ * is only what the page offered — the request itself can say anything.
+ */
+export async function assignAssistantAction(
+  leadId: number,
+  assistantId: number | null,
+): Promise<{ error?: "permissionDenied" | "leadNotFound" | "generic" }> {
+  const user = await requireUser();
+  if (!can(user.role, "leads.edit")) return { error: "permissionDenied" };
+
+  const lead = findLeadById(leadId);
+  if (!lead) return { error: "leadNotFound" };
+
+  if (assistantId !== null) {
+    const person = findUserById(assistantId);
+    const eligible =
+      person && person.active === 1 && (person.role === "assistant" || person.role === "admin");
+    if (!eligible) return { error: "generic" };
+  }
+
+  if (lead.assistant_id === assistantId) return {};
+
+  updateLead(leadId, { assistant_id: assistantId });
+  insertAuditLog({
+    user_id: user.id,
+    lead_id: leadId,
+    entity: "lead",
+    action: "update",
+    changes: { assistant_id: [lead.assistant_id, assistantId] },
+  });
+
+  revalidatePath("/leads");
+  revalidatePath(`/leads/${leadId}`);
   return {};
 }
 

@@ -17,6 +17,7 @@ import { Pagination } from "./Pagination";
 import { QuickContactModal } from "./QuickContactModal";
 import { StopPropagation } from "./StopPropagation";
 import { ContactHint } from "./ContactHint";
+import { AssistantSelect } from "./AssistantSelect";
 import { EditLeadModal } from "./EditLeadModal";
 import { StageChip, isStage } from "./StageChip";
 import { formatDateTime, toISODate } from "@/lib/format";
@@ -32,6 +33,7 @@ export default async function LeadsPage({
 }) {
   const user = await requirePermission("leads.view");
   const canImport = can(user.role, "leads.import");
+  const canEdit = can(user.role, "leads.edit");
 
   const sp = await searchParams;
   const qPage = parseInt(String(sp.page ?? "1"), 10);
@@ -338,8 +340,19 @@ export default async function LeadsPage({
                   <td className="max-w-[10rem] truncate px-4 py-3.5 text-muted">
                     {lead.source_name ?? "—"}
                   </td>
-                  <td className="max-w-[9rem] truncate px-4 py-3.5 text-muted">
-                    {lead.assistant_name ?? "—"}
+                  <td className="px-4 py-3.5 text-muted">
+                    {canEdit ? (
+                      <AssistantSelect
+                        leadId={lead.id}
+                        leadName={lead.name}
+                        current={{ id: lead.assistant_id, name: lead.assistant_name }}
+                        options={assistants}
+                      />
+                    ) : (
+                      <span className="block max-w-[9rem] truncate">
+                        {lead.assistant_name ?? "—"}
+                      </span>
+                    )}
                   </td>
                   <td className="max-w-[14rem] px-4 py-3.5 text-xs text-muted">
                     {lead.lead_note ? (
@@ -479,10 +492,22 @@ export default async function LeadsPage({
                 {isStage(lead.latest_stage) && (
                   <StageChip stage={lead.latest_stage} label={tStage(lead.latest_stage)} />
                 )}
-                {lead.assistant_name && (
-                  <span className="rounded-md bg-surface-strong px-2 py-0.5 text-muted">
-                    {t("assistant")}: {lead.assistant_name}
+                {canEdit ? (
+                  <span className="flex items-center gap-1.5 text-muted">
+                    {t("assistant")}:
+                    <AssistantSelect
+                      leadId={lead.id}
+                      leadName={lead.name}
+                      current={{ id: lead.assistant_id, name: lead.assistant_name }}
+                      options={assistants}
+                    />
                   </span>
+                ) : (
+                  lead.assistant_name && (
+                    <span className="rounded-md bg-surface-strong px-2 py-0.5 text-muted">
+                      {t("assistant")}: {lead.assistant_name}
+                    </span>
+                  )
                 )}
                 <span className="ml-auto flex items-center gap-1.5 text-muted">
                   <svg className="size-3.5" viewBox="0 0 20 20" fill="currentColor">

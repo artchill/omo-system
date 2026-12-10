@@ -263,7 +263,6 @@
       },
       "issue": {
         "missingName": "No name — the row is skipped",
-        "unknownSource": "No source named “{value}”; left blank",
         "unknownAssistant": "No team member named “{value}”; left unassigned",
         "unknownSales": "No team member named “{value}”; left unassigned",
         "notAssistant": "“{value}” is not a sales assistant; left unassigned",
@@ -286,7 +285,14 @@
         "unreadable": "That file could not be read. It must be an Excel .xlsx file.",
         "permissionDenied": "You don't have permission to import leads."
       },
-      "more": "…and {count} more rows not shown here."
+      "more": "…and {count} more rows not shown here.",
+      "newSources": "New sources — added to Source Management on import, level to be set there:",
+      "newSourcesAdded": "Added to Source Management — set their level there:"
+    },
+    "assign": {
+      "label": "Assistant for {name}",
+      "unassigned": "Unassigned",
+      "failed": "Couldn't save — the previous assistant has been restored."
     }
   },
   "ContactLog": {
@@ -337,12 +343,8 @@
     "other": "Other"
   },
   "StudentType": {
-    "new": "New student",
-    "returning": "Returning",
-    "referral": "Referral",
-    "transfer": "Transfer",
-    "day_student": "Day student",
-    "other": "Other"
+    "direct": "Direct",
+    "online": "Online"
   },
   "Stage": {
     "valid": "Valid",
@@ -404,7 +406,8 @@
     "active": "Active",
     "sort": "Sort order",
     "edit": "Edit source",
-    "subtitle": "{count} sources"
+    "subtitle": "{count} sources",
+    "gradeUnset": "Not set"
   },
   "AuditLog": {
     "title": "Audit Log",

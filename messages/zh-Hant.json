@@ -263,7 +263,6 @@
       },
       "issue": {
         "missingName": "沒有姓名，這列略過",
-        "unknownSource": "找不到來源「{value}」，留白",
         "unknownAssistant": "找不到成員「{value}」，未指派",
         "unknownSales": "找不到成員「{value}」，未指派",
         "notAssistant": "「{value}」不是業務助理，未指派",
@@ -286,7 +285,14 @@
         "unreadable": "無法讀取這個檔案，必須是 Excel .xlsx 檔。",
         "permissionDenied": "你沒有匯入名單的權限。"
       },
-      "more": "…另外 {count} 列未顯示。"
+      "more": "…另外 {count} 列未顯示。",
+      "newSources": "新來源（匯入時會加入來源管理，等級請到那裡設定）：",
+      "newSourcesAdded": "已加入來源管理，請到那裡設定等級："
+    },
+    "assign": {
+      "label": "{name} 的業務助理",
+      "unassigned": "未指派",
+      "failed": "儲存失敗，已還原為原本的業務助理。"
     }
   },
   "ContactLog": {
@@ -337,12 +343,8 @@
     "other": "其他"
   },
   "StudentType": {
-    "new": "新生",
-    "returning": "舊生",
-    "referral": "轉介",
-    "transfer": "轉校",
-    "day_student": "走讀",
-    "other": "其他"
+    "direct": "直收",
+    "online": "線上轉線下"
   },
   "Stage": {
     "valid": "有效",
@@ -404,7 +406,8 @@
     "active": "啟用",
     "sort": "排序",
     "edit": "編輯來源",
-    "subtitle": "共 {count} 個來源"
+    "subtitle": "共 {count} 個來源",
+    "gradeUnset": "未設定"
   },
   "AuditLog": {
     "title": "稽核紀錄",

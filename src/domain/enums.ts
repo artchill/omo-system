@@ -57,14 +57,12 @@ export const LEARNING_NEEDS = [
 export type LearningNeed = (typeof LEARNING_NEEDS)[number];
 
 // ── Student types ─────────────────────────────────────────────────
-export const STUDENT_TYPES = [
-  "new",
-  "returning",
-  "referral",
-  "transfer",
-  "day_student",
-  "other",
-] as const;
+/**
+ * How the student came to us. Two values since 2026-12: 直收 (taken on
+ * directly) and 線上轉線下 (moved from the online product to in-person).
+ * The six earlier codes were retired by migration 7, which clears them.
+ */
+export const STUDENT_TYPES = ["direct", "online"] as const;
 export type StudentType = (typeof STUDENT_TYPES)[number];
 
 // ── Stage event stages ────────────────────────────────────────────

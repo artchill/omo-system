@@ -46,7 +46,7 @@ export type LeadColumn = {
 };
 
 export const LEAD_COLUMNS: LeadColumn[] = [
-  { key: "name", header: { "zh-Hant": "姓名", en: "Name" }, aliases: ["名字"], required: true, width: 16 },
+  { key: "name", header: { "zh-Hant": "姓名", en: "Name" }, aliases: ["名字", "名單姓名"], required: true, width: 16 },
   { key: "phone", header: { "zh-Hant": "電話", en: "Phone" }, aliases: ["手機", "聯絡電話"], width: 16 },
   { key: "email", header: { "zh-Hant": "電子郵件", en: "Email" }, aliases: ["email", "信箱", "電郵"], width: 26 },
   { key: "line_id", header: { "zh-Hant": "LINE ID", en: "LINE ID" }, aliases: ["line", "lineid"], width: 16 },

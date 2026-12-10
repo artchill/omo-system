@@ -308,4 +308,17 @@ export const MIGRATIONS: { id: number; sql: string }[] = [
           ON users(employee_no) WHERE employee_no <> '';
     `,
   },
+  {
+    // 7 — student types reduced to 直收 / 線上轉線下
+    id: 7,
+    sql: `
+      -- None of the six retired codes (new, returning, referral, transfer,
+      -- day_student, other) means either of the two that replace them, so
+      -- there is nothing honest to convert them to. They are cleared rather
+      -- than left behind as codes that no label, filter or export can show.
+      UPDATE leads
+         SET student_type = ''
+       WHERE student_type NOT IN ('', 'direct', 'online');
+    `,
+  },
 ];

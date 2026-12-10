@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { insertAuditLog } from "@/db/audit-log";
 import { inTransaction } from "@/db/index";
 import { findDuplicates, insertLead } from "@/db/leads";
-import { listSources } from "@/db/sources";
+import { insertSource, listSources } from "@/db/sources";
 import { listUsers } from "@/db/users";
 import { can } from "@/domain/roles";
 import { requireUser } from "@/lib/auth";
@@ -21,6 +21,10 @@ const MAX_BYTES = 8 * 1024 * 1024;
 
 export type ImportReport = {
   ok: boolean;
+  /** Every sheet in the file that could be imported. */
+  sheets?: string[];
+  /** Sources the import will add to Source Management. */
+  newSources?: string[];
   /** Why the file could not be used at all. */
   fatal?: ParseResult["fatal"] | "tooBig" | "noFile" | "permissionDenied";
   sheetName?: string;
@@ -47,16 +51,21 @@ export type ReportRow = {
  * function and then writes, so the preview can never describe a different
  * outcome from the one the button produces.
  */
-async function analyse(file: File | null, options: { checkExisting: boolean }) {
+async function analyse(
+  file: File | null,
+  options: { checkExisting: boolean; sheet?: string },
+) {
   if (!file || file.size === 0) return { report: { ok: false, fatal: "noFile" as const } };
   if (file.size > MAX_BYTES) return { report: { ok: false, fatal: "tooBig" as const } };
 
   const parsed = await parseLeadWorkbook(await file.arrayBuffer(), {
-    sources: listSources(false).map((s) => ({ id: s.id, name: s.name })),
+    // Inactive sources too: a deactivated source still owns its name, and the
+    // import must reuse it rather than try to create a second one.
+    sources: listSources(true).map((s) => ({ id: s.id, name: s.name })),
     members: listUsers()
       .filter((u) => u.active === 1)
       .map((u) => ({ id: u.id, name: u.name, role: u.role })),
-  });
+  }, options.sheet);
 
   if (parsed.fatal) return { report: { ok: false, fatal: parsed.fatal } };
 
@@ -100,6 +109,12 @@ async function analyse(file: File | null, options: { checkExisting: boolean }) {
 
   const report: ImportReport = {
     ok: true,
+    sheets: parsed.sheets,
+    // Only names a kept row uses: the import creates nothing for a skipped
+    // row, and the preview must not promise what the import won't do.
+    newSources: parsed.newSources.filter((name) =>
+      keep.some((r) => r.lead.new_source?.toLowerCase() === name.toLowerCase()),
+    ),
     sheetName: parsed.sheetName,
     unknownHeaders: parsed.unknownHeaders,
     rows,
@@ -119,6 +134,7 @@ export async function previewImportAction(formData: FormData): Promise<ImportRep
 
   const { report } = await analyse(formData.get("file") as File | null, {
     checkExisting: formData.get("checkExisting") === "1",
+    sheet: String(formData.get("sheet") ?? "") || undefined,
   });
   return report;
 }
@@ -129,15 +145,37 @@ export async function runImportAction(formData: FormData): Promise<ImportReport>
 
   const { report, keep } = await analyse(formData.get("file") as File | null, {
     checkExisting: formData.get("checkExisting") === "1",
+    sheet: String(formData.get("sheet") ?? "") || undefined,
   });
   if (!report.ok || !keep) return report;
   if (keep.length > IMPORT_ROW_LIMIT) return { ok: false, fatal: "tooManyRows" };
 
   const imported = inTransaction(() => {
-    let n = 0;
+    // Sources first, so every lead can point at one. Only names used by a row
+    // that is actually being imported are created — a skipped row must not
+    // leave a source behind.
+    const created = new Map<string, number>();
+    let sort = Math.max(0, ...listSources(true).map((s) => s.sort));
     for (const row of keep) {
+      const name = row.lead.new_source;
+      if (!name || created.has(name.toLowerCase())) continue;
+      sort += 1;
+      const id = insertSource(name, "", sort);
+      created.set(name.toLowerCase(), id);
+      insertAuditLog({
+        user_id: user.id,
+        entity: "source",
+        action: "create",
+        changes: { id, name, grade: "", sort, via: "import" },
+      });
+    }
+
+    let n = 0;
+    for (const { lead: { new_source, ...lead }, rowNumber } of keep) {
+      const row = { lead, rowNumber };
       const id = insertLead({
         ...row.lead,
+        source_id: new_source ? created.get(new_source.toLowerCase()) : row.lead.source_id,
         // Every lead needs a date; a file without one means "arrived today".
         entry_date: row.lead.entry_date || todayISO(),
       });
@@ -154,5 +192,6 @@ export async function runImportAction(formData: FormData): Promise<ImportReport>
   });
 
   revalidatePath("/leads");
+  revalidatePath("/admin/sources");
   return { ...report, imported };
 }

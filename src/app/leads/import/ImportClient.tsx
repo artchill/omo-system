@@ -50,22 +50,28 @@ export function ImportClient() {
   const [report, setReport] = useState<ImportReport | null>(null);
   const [finished, setFinished] = useState(false);
   const [onlyProblems, setOnlyProblems] = useState(false);
+  /** "" means let the server pick; set once the person switches sheets. */
+  const [sheet, setSheet] = useState("");
   const [pending, startTransition] = useTransition();
   const inputRef = useRef<HTMLInputElement>(null);
 
   const send = (
     action: typeof previewImportAction,
     then: (r: ImportReport) => void,
+    sheetName = sheet,
   ) => {
     if (!file) return;
     const fd = new FormData();
     fd.set("file", file);
     fd.set("checkExisting", checkExisting ? "1" : "0");
+    // Always the sheet the preview showed, so Import reads exactly that one.
+    fd.set("sheet", sheetName || report?.sheetName || "");
     startTransition(async () => then(await action(fd)));
   };
 
   const reset = () => {
     setFile(null);
+    setSheet("");
     setReport(null);
     setFinished(false);
     if (inputRef.current) inputRef.current.value = "";
@@ -88,6 +94,7 @@ export function ImportClient() {
               accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
               onChange={(e) => {
                 setFile(e.target.files?.[0] ?? null);
+                setSheet("");
                 setReport(null);
               }}
               className="field max-w-sm cursor-pointer file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-surface-strong file:px-3 file:py-1 file:text-xs file:text-foreground"
@@ -95,7 +102,7 @@ export function ImportClient() {
             <button
               type="button"
               disabled={!file || pending}
-              onClick={() => send(previewImportAction, setReport)}
+              onClick={() => send(previewImportAction, setReport, "")}
               className="btn btn-primary disabled:opacity-40"
             >
               {pending && !report ? t("analysing") : t("preview")}
@@ -135,9 +142,30 @@ export function ImportClient() {
 
           <div className="glass p-5">
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
-              <span className="text-muted">
-                {t("sheet")}: <span className="text-foreground">{report.sheetName}</span>
-              </span>
+              {report.sheets && report.sheets.length > 1 && !finished ? (
+                <label className="flex items-center gap-2 text-muted">
+                  {t("sheet")}:
+                  <select
+                    value={report.sheetName}
+                    disabled={pending}
+                    onChange={(e) => {
+                      setSheet(e.target.value);
+                      send(previewImportAction, setReport, e.target.value);
+                    }}
+                    className="rounded-md border border-edge bg-surface px-2 py-1 text-sm text-foreground focus:border-accent focus:outline-none"
+                  >
+                    {report.sheets.map((name) => (
+                      <option key={name} value={name}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : (
+                <span className="text-muted">
+                  {t("sheet")}: <span className="text-foreground">{report.sheetName}</span>
+                </span>
+              )}
               <span>{t("summaryTotal", { count: report.counts.total })}</span>
               <span className="text-good">
                 {t("summaryReady", { count: report.counts.ready })}
@@ -153,6 +181,19 @@ export function ImportClient() {
                 </span>
               )}
             </div>
+
+            {report.newSources && report.newSources.length > 0 && (
+              <p className="mt-3 text-sm">
+                <span className="text-muted">
+                  {finished ? t("newSourcesAdded") : t("newSources")}
+                </span>{" "}
+                {report.newSources.map((name) => (
+                  <span key={name} className="tone tone-sky mr-1.5 inline-block rounded-full px-2.5">
+                    {name}
+                  </span>
+                ))}
+              </p>
+            )}
 
             {report.unknownHeaders && report.unknownHeaders.length > 0 && (
               <p className="mt-3 text-xs text-muted">

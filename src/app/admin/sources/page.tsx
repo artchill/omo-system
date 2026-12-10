@@ -84,7 +84,13 @@ export default async function SourcesPage() {
                 <td className="max-w-0 truncate px-5 py-3 font-medium" title={source.name}>
                   {source.name}
                 </td>
-                <td className="px-4 py-3 text-muted">{source.grade || "—"}</td>
+                <td className="px-4 py-3 text-muted">
+                  {source.grade || (
+                    // Sources added by an import arrive without a level; make
+                    // them easy to find rather than one more dash in a column.
+                    <span className="tone tone-amber rounded-full px-2.5">{t("gradeUnset")}</span>
+                  )}
+                </td>
                 <td className="px-4 py-3 tabular-nums text-muted">{source.sort}</td>
                 <td className="px-4 py-3">{activeDot(source.active)}</td>
                 <td className="px-5 py-3 text-right">{editModal(source)}</td>
@@ -109,7 +115,11 @@ export default async function SourcesPage() {
             <dl className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-sm text-muted">
               <div className="flex items-center gap-1.5">
                 <dt className="text-xs uppercase tracking-wider">{t("grade")}</dt>
-                <dd>{source.grade || "—"}</dd>
+                <dd>
+                  {source.grade || (
+                    <span className="tone tone-amber rounded-full px-2.5">{t("gradeUnset")}</span>
+                  )}
+                </dd>
               </div>
               <div className="flex items-center gap-1.5">
                 <dt className="text-xs uppercase tracking-wider">{t("sort")}</dt>

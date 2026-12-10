@@ -43,3 +43,29 @@ test("deleting a user deletes their sessions", () => {
   d.prepare("DELETE FROM users WHERE id=?").run(id);
   assert.equal(d.prepare("SELECT COUNT(*) n FROM sessions").get()?.n, 0);
 });
+
+test("migration 7 clears retired student types and keeps the new ones", () => {
+  const d = new DatabaseSync(":memory:");
+  for (const m of MIGRATIONS.filter((m) => m.id < 7)) d.exec(m.sql);
+  const lead = (name: string, type: string) =>
+    d
+      .prepare(
+        "INSERT INTO leads (name, entry_date, student_type, created_at, updated_at) VALUES (?,?,?,?,?)",
+      )
+      .run(name, "2026-12-01", type, t, t);
+  for (const old of ["new", "returning", "referral", "transfer", "day_student", "other"]) lead(old, old);
+  lead("direct", "direct");
+  lead("online", "online");
+  lead("blank", "");
+
+  d.exec(MIGRATIONS.find((m) => m.id === 7)!.sql);
+
+  const rows = d.prepare("SELECT name, student_type FROM leads ORDER BY id").all() as {
+    name: string;
+    student_type: string;
+  }[];
+  for (const r of rows) {
+    const expected = r.name === "direct" || r.name === "online" ? r.name : "";
+    assert.equal(r.student_type, expected, `lead "${r.name}"`);
+  }
+});
