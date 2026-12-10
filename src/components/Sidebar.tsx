@@ -44,8 +44,12 @@ export function Sidebar({ items, user, labels, logoutAction, footerSlot }: Sideb
     return () => removeEventListener("keydown", onKey);
   }, [toggle]);
 
+  // self-start: in the page's flex row every child stretches to the row's
+  // height by default, and a sticky box as tall as the page has nowhere to
+  // stick. Kept to its own height, it stays in view while the page scrolls.
+  // (Sticky also makes it the positioning parent of the collapse knob.)
   return (
-    <div className="relative sticky top-4 m-4 mr-0 hidden shrink-0 md:block" style={{ width: collapsed ? 72 : 256, transition: "width 0.5s cubic-bezier(0.32,1,0.16,1)" }}>
+    <div className="sticky top-4 m-4 mr-0 hidden shrink-0 self-start md:block" style={{ width: collapsed ? 72 : 256, transition: "width 0.5s cubic-bezier(0.32,1,0.16,1)" }}>
       {/* Collapse toggle — sits outside the aside so it's never clipped */}
       <button
         onClick={toggle}
@@ -85,7 +89,7 @@ export function Sidebar({ items, user, labels, logoutAction, footerSlot }: Sideb
       </div>
 
       {/* Nav items */}
-      <nav className="flex-1 space-y-1 px-2.5 overflow-hidden">
+      <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto overflow-x-hidden px-2.5">
         {items.map((item) => {
           const active =
             item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
