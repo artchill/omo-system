@@ -407,7 +407,16 @@
     "sort": "排序",
     "edit": "編輯來源",
     "subtitle": "共 {count} 個來源",
-    "gradeUnset": "未設定"
+    "gradeUnset": "未設定",
+    "delete": {
+      "button": "刪除",
+      "buttonFor": "刪除 {name}",
+      "title": "刪除來源",
+      "deleting": "刪除中…",
+      "confirm": "確定刪除「{name}」？刪除後無法復原。",
+      "inUse": "「{name}」目前有 {count} 筆名單使用中，無法刪除。",
+      "deactivateHint": "若不想讓新名單再選到它，請按「編輯來源」並取消「啟用」。已使用的名單會保留這個來源。"
+    }
   },
   "AuditLog": {
     "title": "稽核紀錄",

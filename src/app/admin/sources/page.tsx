@@ -1,8 +1,9 @@
 import { getTranslations } from "next-intl/server";
 import { requirePermission } from "@/lib/auth";
-import { listSources } from "@/db/sources";
+import { listSources, sourceUsageCounts } from "@/db/sources";
 import { SOURCE_GRADES } from "@/domain/enums";
 import { Shell } from "@/components/Header";
+import { DeleteSourceButton } from "./DeleteSourceButton";
 import { SourceModal } from "./SourceModal";
 
 export default async function SourcesPage() {
@@ -14,6 +15,7 @@ export default async function SourcesPage() {
   void user;
 
   const sources = listSources(true);
+  const usage = sourceUsageCounts();
   const grades = SOURCE_GRADES.filter((g) => g !== "");
 
   const labels = {
@@ -26,6 +28,13 @@ export default async function SourcesPage() {
     save: tc("save"),
     cancel: tc("cancel"),
   };
+
+  const actions = (source: (typeof sources)[number]) => (
+    <div className="flex shrink-0 items-center justify-end gap-2">
+      {editModal(source)}
+      <DeleteSourceButton id={source.id} name={source.name} usage={usage.get(source.id) ?? 0} />
+    </div>
+  );
 
   const editModal = (source: (typeof sources)[number]) => (
     <SourceModal
@@ -73,7 +82,7 @@ export default async function SourcesPage() {
               <th className="w-28 whitespace-nowrap px-4 py-3">{t("grade")}</th>
               <th className="w-32 whitespace-nowrap px-4 py-3">{t("sort")}</th>
               <th className="w-28 whitespace-nowrap px-4 py-3">{t("active")}</th>
-              <th className="w-40 whitespace-nowrap px-5 py-3 text-right">
+              <th className="w-64 whitespace-nowrap px-5 py-3 text-right">
                 {tc("actions")}
               </th>
             </tr>
@@ -93,7 +102,7 @@ export default async function SourcesPage() {
                 </td>
                 <td className="px-4 py-3 tabular-nums text-muted">{source.sort}</td>
                 <td className="px-4 py-3">{activeDot(source.active)}</td>
-                <td className="px-5 py-3 text-right">{editModal(source)}</td>
+                <td className="px-5 py-3 text-right">{actions(source)}</td>
               </tr>
             ))}
           </tbody>
@@ -110,7 +119,7 @@ export default async function SourcesPage() {
           <div key={source.id} className="glass p-4">
             <div className="mb-3 flex items-start justify-between gap-3">
               <span className="min-w-0 break-words font-medium">{source.name}</span>
-              {editModal(source)}
+              {actions(source)}
             </div>
             <dl className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-sm text-muted">
               <div className="flex items-center gap-1.5">

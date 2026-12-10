@@ -23,6 +23,7 @@ const PATHS = {
   moon: "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z",
   download: "M12 3v12M7 11l5 5 5-5M4 20h16",
   upload: "M12 17V5M7 9l5-5 5 5M4 20h16",
+  trash: "M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6",
 } as const;
 
 export type IconName = keyof typeof PATHS;

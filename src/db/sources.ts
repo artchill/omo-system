@@ -50,3 +50,25 @@ export function sourceNameExists(name: string, excludeId?: number): boolean {
   const args = excludeId ? [name, excludeId] : [name];
   return !!db().prepare(sql).get(...args);
 }
+
+/**
+ * How many rows point at each source, soft-deleted leads included: the
+ * database refuses to delete a source anything still references, and a
+ * lead in the bin still references its source.
+ */
+export function sourceUsageCounts(): Map<number, number> {
+  const rows = db()
+    .prepare(
+      `SELECT source_id AS id, COUNT(*) AS n FROM (
+         SELECT source_id FROM leads            WHERE source_id IS NOT NULL
+         UNION ALL
+         SELECT source_id FROM lead_submissions WHERE source_id IS NOT NULL
+       ) GROUP BY source_id`,
+    )
+    .all() as { id: number; n: number }[];
+  return new Map(rows.map((r) => [r.id, r.n]));
+}
+
+export function deleteSource(id: number) {
+  db().prepare("DELETE FROM sources WHERE id = ?").run(id);
+}

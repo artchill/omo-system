@@ -407,7 +407,16 @@
     "sort": "Sort order",
     "edit": "Edit source",
     "subtitle": "{count} sources",
-    "gradeUnset": "Not set"
+    "gradeUnset": "Not set",
+    "delete": {
+      "button": "Delete",
+      "buttonFor": "Delete {name}",
+      "title": "Delete source",
+      "deleting": "Deleting…",
+      "confirm": "Delete “{name}”? This can't be undone.",
+      "inUse": "“{name}” is used by {count, plural, one {# lead} other {# leads}}, so it can't be deleted.",
+      "deactivateHint": "To stop it appearing for new leads, choose Edit source and turn off Active. Leads that already use it keep it."
+    }
   },
   "AuditLog": {
     "title": "Audit Log",
