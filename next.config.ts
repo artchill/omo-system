@@ -63,6 +63,10 @@ if (isDev) {
 const serverActions = { bodySizeLimit: "10mb" as const };
 
 const nextConfig: NextConfig = {
+  // No floating "N" button in development. Compile and runtime errors still
+  // open their overlay; this only removes the route/bundler info badge.
+  // (It never appears in a production build either way.)
+  devIndicators: false,
   experimental: {
     serverActions: {
       ...serverActions,
