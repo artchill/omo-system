@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requirePermission } from "@/lib/auth";
 import { insertAuditLog } from "@/db/audit-log";
+import { inTransaction } from "@/db/index";
 import {
   insertSource,
   updateSource,
@@ -10,26 +11,63 @@ import {
   findSourceById,
   deleteSource,
   sourceUsageCounts,
+  syncSubSources,
 } from "@/db/sources";
+import { SOURCE_GRADES } from "@/domain/enums";
 import { cleanText } from "@/lib/validate";
+
+/** A grade from the list, or "" for not set; anything else becomes "". */
+function cleanGrade(raw: FormDataEntryValue | null): string {
+  const g = cleanText(raw, 10);
+  return (SOURCE_GRADES as readonly string[]).includes(g) ? g : "";
+}
+
+/**
+ * The sub-source list as posted: a JSON array of { id?, name }. Names are
+ * trimmed and capped, blanks dropped, and a repeat of an earlier name
+ * (ignoring case) dropped too — the database would refuse it anyway.
+ */
+function readSubs(fd: FormData): { id?: number; name: string }[] {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(String(fd.get("subs") ?? "[]"));
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: { id?: number; name: string }[] = [];
+  for (const item of raw.slice(0, 50)) {
+    const name = String((item as { name?: unknown })?.name ?? "").trim().slice(0, 50);
+    const id = Number((item as { id?: unknown })?.id) || undefined;
+    if (!name || seen.has(name.toLowerCase())) continue;
+    seen.add(name.toLowerCase());
+    out.push({ id, name });
+  }
+  return out;
+}
 
 export async function createSourceAction(fd: FormData) {
   const user = await requirePermission("sources.manage");
   const name = cleanText(fd.get("name"), 50);
-  const grade = cleanText(fd.get("grade"), 10);
-  const sort = parseInt(String(fd.get("sort") ?? "0"), 10) || 0;
+  const grade = cleanGrade(fd.get("grade"));
+  const subs = readSubs(fd).map(({ name }) => ({ name }));
 
   if (!name) return { error: "name" as const };
   if (sourceNameExists(name)) return { error: "sourceNameTaken" as const };
 
-  const id = insertSource(name, grade, sort);
-  insertAuditLog({
-    user_id: user.id,
-    entity: "source",
-    action: "create",
-    changes: { id, name, grade, sort },
+  inTransaction(() => {
+    const id = insertSource(name, grade);
+    syncSubSources(id, subs);
+    insertAuditLog({
+      user_id: user.id,
+      entity: "source",
+      action: "create",
+      changes: { id, name, grade, subs: subs.map((s) => s.name) },
+    });
   });
   revalidatePath("/admin/sources");
+  revalidatePath("/leads");
   return {};
 }
 
@@ -37,24 +75,32 @@ export async function updateSourceAction(fd: FormData) {
   const user = await requirePermission("sources.manage");
   const id = parseInt(String(fd.get("id") ?? "0"), 10);
   const name = cleanText(fd.get("name"), 50);
-  const grade = cleanText(fd.get("grade"), 10);
+  const grade = cleanGrade(fd.get("grade"));
   const active = fd.get("active") === "on" || fd.get("active") === "true";
-  const sort = parseInt(String(fd.get("sort") ?? "0"), 10) || 0;
+  const subs = readSubs(fd);
 
   if (!name) return { error: "name" as const };
   const existing = findSourceById(id);
   if (!existing) return { error: "notFound" as const };
   if (sourceNameExists(name, id)) return { error: "sourceNameTaken" as const };
 
-  const oldValues = { name: existing.name, grade: existing.grade, active: existing.active, sort: existing.sort };
-  updateSource(id, name, grade, active, sort);
-  insertAuditLog({
-    user_id: user.id,
-    entity: "source",
-    action: "update",
-    changes: { id, old: oldValues, new: { name, grade, active, sort } },
+  inTransaction(() => {
+    updateSource(id, name, grade, active);
+    const subChanges = syncSubSources(id, subs);
+    insertAuditLog({
+      user_id: user.id,
+      entity: "source",
+      action: "update",
+      changes: {
+        id,
+        old: { name: existing.name, grade: existing.grade, active: existing.active },
+        new: { name, grade, active },
+        subs: subChanges,
+      },
+    });
   });
   revalidatePath("/admin/sources");
+  revalidatePath("/leads");
   return {};
 }
 
@@ -79,7 +125,7 @@ export async function deleteSourceAction(
     user_id: user.id,
     entity: "source",
     action: "delete",
-    changes: { id, name: existing.name, grade: existing.grade, sort: existing.sort },
+    changes: { id, name: existing.name, grade: existing.grade },
   });
   revalidatePath("/admin/sources");
   return {};

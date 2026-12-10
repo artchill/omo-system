@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Modal } from "@/components/Modal";
+import { SourcePicker, type SubSourceOption } from "./SourcePicker";
 import { updateLeadAction } from "./actions";
 
 type Option = { value: string; label: string };
@@ -14,6 +15,8 @@ interface Props {
     email: string;
     line_id: string;
     source_id: number | null;
+    sub_source_id: number | null;
+    sub_source_name: string | null;
     assistant_id: number | null;
     sales_id: number | null;
     entry_date: string;
@@ -29,6 +32,7 @@ interface Props {
     season: string;
   };
   sources: Option[];
+  subSources: SubSourceOption[];
   assistants: Option[];
   salesUsers: Option[];
   ageGroups: Option[];
@@ -42,6 +46,7 @@ interface Props {
 export function EditLeadModal({
   lead,
   sources,
+  subSources,
   assistants,
   salesUsers,
   ageGroups,
@@ -104,15 +109,21 @@ export function EditLeadModal({
             </label>
           </div>
 
-          <label className="block">
-            <span className="mb-1 block text-xs text-muted">{labels.source}</span>
-            <select name="source_id" defaultValue={lead.source_id ?? ""} className="field w-full">
-              <option value="">—</option>
-              {sources.map((s) => (
-                <option key={s.value} value={s.value}>{s.label}</option>
-              ))}
-            </select>
-          </label>
+          <SourcePicker
+            sources={sources}
+            subSources={subSources}
+            defaultSource={lead.source_id ? String(lead.source_id) : ""}
+            defaultSub={lead.sub_source_id ? String(lead.sub_source_id) : ""}
+            current={
+              lead.sub_source_id && lead.source_id
+                ? {
+                    value: String(lead.sub_source_id),
+                    label: lead.sub_source_name ?? "",
+                    sourceId: String(lead.source_id),
+                  }
+                : null
+            }
+          />
 
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block">

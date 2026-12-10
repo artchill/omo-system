@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Modal } from "@/components/Modal";
+import { SourcePicker, type SubSourceOption } from "./SourcePicker";
 import { todayISO, nowHHMM } from "@/lib/format";
 import { createLeadAction } from "./actions";
 
@@ -9,6 +10,7 @@ type Option = { value: string; label: string };
 
 interface Props {
   sources: Option[];
+  subSources: SubSourceOption[];
   assistants: Option[];
   salesUsers: Option[];
   ageGroups: Option[];
@@ -19,6 +21,7 @@ interface Props {
 
 export function AddLeadModal({
   sources,
+  subSources,
   assistants,
   salesUsers,
   ageGroups,
@@ -79,15 +82,7 @@ export function AddLeadModal({
           </div>
 
           {/* Row: source + sub-source */}
-          <label className="block">
-            <span className="mb-1 block text-xs text-muted">{labels.source}</span>
-              <select name="source_id" className="field w-full">
-                <option value="">—</option>
-                {sources.map((s) => (
-                  <option key={s.value} value={s.value}>{s.label}</option>
-                ))}
-              </select>
-          </label>
+          <SourcePicker sources={sources} subSources={subSources} />
 
           {/* Row: assistant + sales */}
           <div className="grid gap-4 sm:grid-cols-2">

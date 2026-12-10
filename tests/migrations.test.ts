@@ -69,3 +69,70 @@ test("migration 7 clears retired student types and keeps the new ones", () => {
     assert.equal(r.student_type, expected, `lead "${r.name}"`);
   }
 });
+
+test("migration 8 replaces the source list and carries leads across", () => {
+  const d = new DatabaseSync(":memory:");
+  d.exec("PRAGMA foreign_keys = ON");
+  for (const m of MIGRATIONS.filter((m) => m.id < 8)) d.exec(m.sql);
+
+  // As a real database stood: the import had already created OMO-Meta廣告,
+  // and someone had added a source of their own that nothing uses.
+  d.exec("INSERT INTO sources (name, grade, sort) VALUES ('OMO-Meta廣告', '', 11), ('自訂來源', 'B', 12)");
+  const src = (name: string) =>
+    (d.prepare("SELECT id FROM sources WHERE name = ?").get(name) as { id: number }).id;
+  const lead = (name: string, source: string, sub = "") =>
+    d
+      .prepare(
+        "INSERT INTO leads (name, entry_date, source_id, sub_source, created_at, updated_at) VALUES (?,?,?,?,?,?)",
+      )
+      .run(name, "2026-12-01", src(source), sub, t, t);
+  lead("converted-import", "FB廣告", "OMO-Meta廣告 / 名單表單-Autoturn");
+  lead("raw-import", "OMO-Meta廣告", "名單表單-Autoturn");
+  lead("social", "社群", "IG貼文");
+  lead("phone", "電話進線");
+  lead("referral", "轉介");
+  lead("renewal", "線上轉線下");
+
+  d.exec(MIGRATIONS.find((m) => m.id === 8)!.sql);
+
+  const sources = d
+    .prepare("SELECT name, grade, active FROM sources ORDER BY name")
+    .all() as { name: string; grade: string; active: number }[];
+  const byName = new Map(sources.map((s) => [s.name, { ...s }]));
+
+  // The seven, active, with their grades.
+  for (const [name, grade] of [
+    ["OMO-Meta廣告", "C"], ["OMO-MGM", "MGM"], ["OMO-社群", "A"], ["OMO-官網", "A"],
+    ["OMO-續約", "續"], ["無業績成交", "-"], ["Winning學校", "-"],
+  ]) {
+    assert.equal(byName.get(name)?.active, 1, `${name} active`);
+    assert.equal(byName.get(name)?.grade, grade, `${name} grade`);
+  }
+  // Old ones: mapped and unused are gone; one still used is kept, switched off.
+  for (const gone of ["FB廣告", "社群", "官網", "轉介", "線上轉介", "續約", "線上轉線下", "庫存名單", "部落客", "自訂來源"]) {
+    assert.equal(byName.has(gone), false, `${gone} removed`);
+  }
+  assert.deepEqual(byName.get("電話進線"), { name: "電話進線", grade: "", active: 0 });
+
+  const leads = new Map(
+    (
+      d
+        .prepare(
+          `SELECT l.name, s.name src, ss.name sub FROM leads l
+             LEFT JOIN sources s ON s.id = l.source_id
+             LEFT JOIN sub_sources ss ON ss.id = l.sub_source_id`,
+        )
+        .all() as { name: string; src: string; sub: string | null }[]
+    ).map((r) => [r.name, { ...r }]),
+  );
+  assert.deepEqual(leads.get("converted-import"), { name: "converted-import", src: "OMO-Meta廣告", sub: "名單表單-Autoturn" });
+  assert.deepEqual(leads.get("raw-import"), { name: "raw-import", src: "OMO-Meta廣告", sub: "名單表單-Autoturn" });
+  // IG貼文 is not one of OMO-社群's sub-sources: moved, but not guessed at.
+  assert.deepEqual(leads.get("social"), { name: "social", src: "OMO-社群", sub: null });
+  assert.equal(leads.get("phone")?.src, "電話進線");
+  assert.equal(leads.get("referral")?.src, "OMO-MGM");
+  assert.equal(leads.get("renewal")?.src, "OMO-續約");
+
+  const subs = d.prepare("SELECT COUNT(*) n FROM sub_sources").get() as { n: number };
+  assert.equal(subs.n, 14);
+});

@@ -195,6 +195,19 @@ export function ImportClient() {
               </p>
             )}
 
+            {report.newSubSources && report.newSubSources.length > 0 && (
+              <p className="mt-3 text-sm">
+                <span className="text-muted">
+                  {finished ? t("newSubSourcesAdded") : t("newSubSources")}
+                </span>{" "}
+                {report.newSubSources.map((name) => (
+                  <span key={name} className="tone tone-violet mr-1.5 inline-block rounded-full px-2.5">
+                    {name}
+                  </span>
+                ))}
+              </p>
+            )}
+
             {report.unknownHeaders && report.unknownHeaders.length > 0 && (
               <p className="mt-3 text-xs text-muted">
                 {t("ignoredColumns")}: {report.unknownHeaders.join("、")}

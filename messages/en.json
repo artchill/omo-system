@@ -245,6 +245,7 @@
         "email": "Email",
         "line_id": "LINE ID",
         "source": "Source",
+        "sub_source": "Sub-source",
         "assistant": "Assistant",
         "sales": "Sales",
         "entry_date": "Entry date",
@@ -285,13 +286,16 @@
       },
       "more": "…and {count} more rows not shown here.",
       "newSources": "New sources — added to Source Management on import, level to be set there:",
-      "newSourcesAdded": "Added to Source Management — set their level there:"
+      "newSourcesAdded": "Added to Source Management — set their level there:",
+      "newSubSources": "New sub-sources — added to Source Management on import:",
+      "newSubSourcesAdded": "Sub-sources added to Source Management:"
     },
     "assign": {
       "label": "Assistant for {name}",
       "unassigned": "Unassigned",
       "failed": "Couldn't save — the previous assistant has been restored."
-    }
+    },
+    "subSource": "Sub-source"
   },
   "ContactLog": {
     "add": "Add contact",
@@ -402,7 +406,6 @@
     "name": "Source name",
     "grade": "Grade",
     "active": "Active",
-    "sort": "Sort order",
     "edit": "Edit source",
     "subtitle": "{count} sources",
     "gradeUnset": "Not set",
@@ -414,7 +417,16 @@
       "confirm": "Delete “{name}”? This can't be undone.",
       "inUse": "“{name}” is used by {count, plural, one {# lead} other {# leads}}, so it can't be deleted.",
       "deactivateHint": "To stop it appearing for new leads, choose Edit source and turn off Active. Leads that already use it keep it."
-    }
+    },
+    "subSources": "Sub-sources",
+    "addSub": "Add sub-source",
+    "subPlaceholder": "Sub-source name",
+    "removeSub": "Remove {name}",
+    "noSubs": "No sub-sources yet.",
+    "subUsage": "Used by {count, plural, one {# lead} other {# leads}}",
+    "subsHiddenNote": "Leads use {names}, so on save they will be hidden from new leads rather than deleted. Those leads keep them.",
+    "gradeNone": "No grade (-)",
+    "sortedByGrade": "Sorted by grade: A, B, C, MGM, 續, no grade, then not set."
   },
   "AuditLog": {
     "title": "Audit Log",

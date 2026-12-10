@@ -1,151 +1,134 @@
 import { getTranslations } from "next-intl/server";
 import { requirePermission } from "@/lib/auth";
-import { listSources, sourceUsageCounts } from "@/db/sources";
-import { SOURCE_GRADES } from "@/domain/enums";
+import {
+  listSourcesWithSubs,
+  sourceUsageCounts,
+  subSourceUsageCounts,
+  type SourceWithSubs,
+} from "@/db/sources";
 import { Shell } from "@/components/Header";
 import { DeleteSourceButton } from "./DeleteSourceButton";
 import { SourceModal } from "./SourceModal";
 
 export default async function SourcesPage() {
-  const user = await requirePermission("sources.manage");
+  await requirePermission("sources.manage");
   const [t, tc] = await Promise.all([
     getTranslations("Sources"),
     getTranslations("Common"),
   ]);
-  void user;
 
-  const sources = listSources(true);
+  // Inactive sources stay listed (greyed) so they can be switched back on;
+  // a source's switched-off sub-sources are not, as they only survive to
+  // keep old leads labelled.
+  const sources = listSourcesWithSubs(true).map((s) => ({
+    ...s,
+    subs: s.subs.filter((x) => x.active === 1),
+  }));
   const usage = sourceUsageCounts();
-  const grades = SOURCE_GRADES.filter((g) => g !== "");
+  const subUsage = subSourceUsageCounts();
 
-  const labels = {
-    add: t("add"),
-    edit: t("edit"),
-    name: t("name"),
-    grade: t("grade"),
-    active: t("active"),
-    sort: t("sort"),
-    save: tc("save"),
-    cancel: tc("cancel"),
-  };
+  const grade = (g: string) =>
+    g === "" ? (
+      // A source an import created arrives without a grade; make it easy to
+      // find rather than one more dash in a column.
+      <span className="tone tone-amber rounded-full px-2.5">{t("gradeUnset")}</span>
+    ) : g === "-" ? (
+      <span className="text-muted" title={t("gradeNone")}>—</span>
+    ) : (
+      <span className="tone tone-sky rounded-full px-2.5">{g}</span>
+    );
 
-  const actions = (source: (typeof sources)[number]) => (
+  const subList = (s: SourceWithSubs) =>
+    s.subs.length === 0 ? (
+      <span className="text-muted">—</span>
+    ) : (
+      <ul className="flex flex-wrap gap-1.5">
+        {s.subs.map((x) => (
+          <li key={x.id} className="rounded-md bg-surface-strong px-2 py-0.5 text-xs">
+            {x.name}
+          </li>
+        ))}
+      </ul>
+    );
+
+  const actions = (s: SourceWithSubs) => (
     <div className="flex shrink-0 items-center justify-end gap-2">
-      {editModal(source)}
-      <DeleteSourceButton id={source.id} name={source.name} usage={usage.get(source.id) ?? 0} />
+      <SourceModal
+        source={{
+          id: s.id,
+          name: s.name,
+          grade: s.grade,
+          active: s.active,
+          subs: s.subs.map((x) => ({ id: x.id, name: x.name, usage: subUsage.get(x.id) ?? 0 })),
+        }}
+      />
+      <DeleteSourceButton id={s.id} name={s.name} usage={usage.get(s.id) ?? 0} />
     </div>
-  );
-
-  const editModal = (source: (typeof sources)[number]) => (
-    <SourceModal
-      source={{
-        id: source.id,
-        name: source.name,
-        grade: source.grade,
-        active: source.active,
-        sort: source.sort,
-      }}
-      labels={labels}
-      grades={grades}
-    />
   );
 
   const activeDot = (active: number) =>
     active ? (
-      <span
-        className="inline-block size-2 rounded-full bg-good"
-        title={t("active")}
-      />
+      <span className="inline-block size-2 rounded-full bg-good" title={t("active")} />
     ) : (
       <span className="text-xs text-muted">✗</span>
     );
 
   return (
     <Shell title={t("title")} subtitle={t("subtitle", { count: sources.length })}>
-      <div className="mb-6 flex justify-end">
-        <SourceModal labels={labels} grades={grades} />
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-muted">{t("sortedByGrade")}</p>
+        <SourceModal />
       </div>
 
-      {/*
-        ── Table (sm and up) ───────────────────────────────
-        A real table, not two CSS grids stacked on top of each other. With
-        separate grids the last column is sized by each grid's own content —
-        the word "Actions" in the header, a button in the rows — so the two
-        computed different tracks and only the first column ever lined up.
-        A table gives header and body one shared column model.
-      */}
-      <div className="glass hidden overflow-hidden sm:block">
+      {/* ── Table (md and up) ── one shared column model for header and rows */}
+      <div className="glass hidden overflow-hidden md:block">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-edge text-left text-xs font-medium uppercase tracking-wider text-muted">
-              <th className="px-5 py-3">{t("name")}</th>
-              <th className="w-28 whitespace-nowrap px-4 py-3">{t("grade")}</th>
-              <th className="w-32 whitespace-nowrap px-4 py-3">{t("sort")}</th>
-              <th className="w-28 whitespace-nowrap px-4 py-3">{t("active")}</th>
-              <th className="w-64 whitespace-nowrap px-5 py-3 text-right">
-                {tc("actions")}
-              </th>
+              <th className="w-48 px-5 py-3">{t("name")}</th>
+              <th className="px-4 py-3">{t("subSources")}</th>
+              <th className="w-24 whitespace-nowrap px-4 py-3">{t("grade")}</th>
+              <th className="w-20 whitespace-nowrap px-4 py-3">{t("active")}</th>
+              <th className="w-64 whitespace-nowrap px-5 py-3 text-right">{tc("actions")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-edge">
-            {sources.map((source) => (
-              <tr key={source.id} className="transition-colors hover:bg-surface">
-                <td className="max-w-0 truncate px-5 py-3 font-medium" title={source.name}>
-                  {source.name}
-                </td>
-                <td className="px-4 py-3 text-muted">
-                  {source.grade || (
-                    // Sources added by an import arrive without a level; make
-                    // them easy to find rather than one more dash in a column.
-                    <span className="tone tone-amber rounded-full px-2.5">{t("gradeUnset")}</span>
-                  )}
-                </td>
-                <td className="px-4 py-3 tabular-nums text-muted">{source.sort}</td>
-                <td className="px-4 py-3">{activeDot(source.active)}</td>
-                <td className="px-5 py-3 text-right">{actions(source)}</td>
+            {sources.map((s) => (
+              <tr
+                key={s.id}
+                className={`transition-colors hover:bg-surface ${s.active ? "" : "opacity-55"}`}
+              >
+                <td className="px-5 py-3 font-medium break-words">{s.name}</td>
+                <td className="px-4 py-3">{subList(s)}</td>
+                <td className="px-4 py-3">{grade(s.grade)}</td>
+                <td className="px-4 py-3">{activeDot(s.active)}</td>
+                <td className="px-5 py-3 text-right">{actions(s)}</td>
               </tr>
             ))}
           </tbody>
         </table>
-
         {sources.length === 0 && (
           <p className="px-5 py-8 text-center text-sm text-muted">{tc("noData")}</p>
         )}
       </div>
 
-      {/* ── Cards (below sm) ──────────────────────────────── */}
-      <div className="space-y-3 sm:hidden">
-        {sources.map((source) => (
-          <div key={source.id} className="glass p-4">
-            <div className="mb-3 flex items-start justify-between gap-3">
-              <span className="min-w-0 break-words font-medium">{source.name}</span>
-              {actions(source)}
+      {/* ── Cards (below md) ── */}
+      <div className="space-y-3 md:hidden">
+        {sources.map((s) => (
+          <div key={s.id} className={`glass p-4 ${s.active ? "" : "opacity-55"}`}>
+            <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="break-words font-medium">{s.name}</span>
+                {grade(s.grade)}
+                {!s.active && <span className="text-xs text-muted">✗ {t("active")}</span>}
+              </div>
+              {actions(s)}
             </div>
-            <dl className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-sm text-muted">
-              <div className="flex items-center gap-1.5">
-                <dt className="text-xs uppercase tracking-wider">{t("grade")}</dt>
-                <dd>
-                  {source.grade || (
-                    <span className="tone tone-amber rounded-full px-2.5">{t("gradeUnset")}</span>
-                  )}
-                </dd>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <dt className="text-xs uppercase tracking-wider">{t("sort")}</dt>
-                <dd className="tabular-nums">{source.sort}</dd>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <dt className="text-xs uppercase tracking-wider">{t("active")}</dt>
-                <dd className="flex items-center">{activeDot(source.active)}</dd>
-              </div>
-            </dl>
+            <div className="text-sm">{subList(s)}</div>
           </div>
         ))}
-
         {sources.length === 0 && (
-          <div className="glass px-5 py-8 text-center text-sm text-muted">
-            {tc("noData")}
-          </div>
+          <div className="glass px-5 py-8 text-center text-sm text-muted">{tc("noData")}</div>
         )}
       </div>
     </Shell>

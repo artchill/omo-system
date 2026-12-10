@@ -5,7 +5,7 @@ import { requirePermission } from "@/lib/auth";
 import { can } from "@/domain/roles";
 import { findLeadById } from "@/db/leads";
 import { listDealsByLead } from "@/db/deals";
-import { listSources } from "@/db/sources";
+import { listSources, listSourcesWithSubs } from "@/db/sources";
 import { listUsers } from "@/db/users";
 import { getCommissionDefaults } from "@/db/settings";
 import { LEAD_STATUSES, type LeadStatus } from "@/domain/lead-status";
@@ -76,6 +76,10 @@ export default async function LeadDetailPage({ params }: PageProps) {
     value: String(s.id),
     label: s.name,
   }));
+  // Every active sub-source, tagged with its source, for the pickers.
+  const subSources = listSourcesWithSubs(false).flatMap((s) =>
+    s.subs.map((x) => ({ value: String(x.id), label: x.name, sourceId: String(s.id) })),
+  );
   const allUsers = listUsers();
   const tUsers = await getTranslations("Users");
 
@@ -426,7 +430,12 @@ export default async function LeadDetailPage({ params }: PageProps) {
               {lead.source_name && (
                 <div>
                   <span className="block text-[0.8rem] text-muted">{t("source")}</span>
-                  <p>{lead.source_name ?? "—"}</p>
+                  <p>
+                    {lead.source_name ?? "—"}
+                    {lead.sub_source_name && (
+                      <span className="text-muted"> / {lead.sub_source_name}</span>
+                    )}
+                  </p>
                 </div>
               )}
               {lead.assistant_name && (
@@ -493,6 +502,8 @@ export default async function LeadDetailPage({ params }: PageProps) {
                 email: lead.email,
                 line_id: lead.line_id,
                 source_id: lead.source_id,
+                sub_source_id: lead.sub_source_id,
+                sub_source_name: lead.sub_source_name,
                 assistant_id: lead.assistant_id,
                 sales_id: lead.sales_id,
                 entry_date: lead.entry_date,
@@ -508,6 +519,7 @@ export default async function LeadDetailPage({ params }: PageProps) {
                 season: lead.season,
               }}
               sources={sources}
+              subSources={subSources}
               assistants={assistants}
               salesUsers={salesUsers}
               ageGroups={ageGroupOptions}

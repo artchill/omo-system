@@ -321,4 +321,107 @@ export const MIGRATIONS: { id: number; sql: string }[] = [
        WHERE student_type NOT IN ('', 'direct', 'online');
     `,
   },
+  {
+    // 8 — sources get sub-sources and a new list; sort order gives way to grade
+    id: 8,
+    sql: `
+      -- A source's sub-sources. Names are unique within their source, not
+      -- across sources: two sources may well both have "其他".
+      CREATE TABLE sub_sources (
+        id        INTEGER PRIMARY KEY AUTOINCREMENT,
+        source_id INTEGER NOT NULL REFERENCES sources(id) ON DELETE CASCADE,
+        name      TEXT    NOT NULL COLLATE NOCASE,
+        active    INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0,1)),
+        UNIQUE (source_id, name)
+      );
+
+      -- Replaces the free-text leads.sub_source, which stays as it was: it
+      -- still holds what was typed or imported before this, and is read once
+      -- below to link those leads to the matching sub-source.
+      ALTER TABLE leads ADD COLUMN sub_source_id INTEGER REFERENCES sub_sources(id);
+
+      -- Grade "-" is "deliberately no grade", as on the source list; "" stays
+      -- "not set yet", which is how a source created by an import arrives.
+      -- The seven sources, created where missing. INSERT OR IGNORE keeps one
+      -- that already exists (OMO-Meta廣告, from the W+ import) and its id.
+      INSERT OR IGNORE INTO sources (name) VALUES
+        ('OMO-Meta廣告'),
+        ('OMO-MGM'),
+        ('OMO-社群'),
+        ('OMO-官網'),
+        ('OMO-續約'),
+        ('無業績成交'),
+        ('Winning學校');
+      UPDATE sources SET grade = 'C', active = 1 WHERE name = 'OMO-Meta廣告';
+      UPDATE sources SET grade = 'MGM', active = 1 WHERE name = 'OMO-MGM';
+      UPDATE sources SET grade = 'A', active = 1 WHERE name = 'OMO-社群';
+      UPDATE sources SET grade = 'A', active = 1 WHERE name = 'OMO-官網';
+      UPDATE sources SET grade = '續', active = 1 WHERE name = 'OMO-續約';
+      UPDATE sources SET grade = '-', active = 1 WHERE name = '無業績成交';
+      UPDATE sources SET grade = '-', active = 1 WHERE name = 'Winning學校';
+
+      -- Leads (and form submissions) on an old source move to the new one it
+      -- became. FB廣告 → OMO-Meta廣告 also undoes the stand-in the W+ import
+      -- file used before W+'s own source names were adopted.
+      UPDATE leads SET source_id = (SELECT id FROM sources WHERE name = 'OMO-Meta廣告')
+       WHERE source_id IN (SELECT id FROM sources WHERE name IN ('FB廣告'));
+      UPDATE lead_submissions SET source_id = (SELECT id FROM sources WHERE name = 'OMO-Meta廣告')
+       WHERE source_id IN (SELECT id FROM sources WHERE name IN ('FB廣告'));
+      UPDATE leads SET source_id = (SELECT id FROM sources WHERE name = 'OMO-MGM')
+       WHERE source_id IN (SELECT id FROM sources WHERE name IN ('轉介', '線上轉介'));
+      UPDATE lead_submissions SET source_id = (SELECT id FROM sources WHERE name = 'OMO-MGM')
+       WHERE source_id IN (SELECT id FROM sources WHERE name IN ('轉介', '線上轉介'));
+      UPDATE leads SET source_id = (SELECT id FROM sources WHERE name = 'OMO-社群')
+       WHERE source_id IN (SELECT id FROM sources WHERE name IN ('社群'));
+      UPDATE lead_submissions SET source_id = (SELECT id FROM sources WHERE name = 'OMO-社群')
+       WHERE source_id IN (SELECT id FROM sources WHERE name IN ('社群'));
+      UPDATE leads SET source_id = (SELECT id FROM sources WHERE name = 'OMO-官網')
+       WHERE source_id IN (SELECT id FROM sources WHERE name IN ('官網'));
+      UPDATE lead_submissions SET source_id = (SELECT id FROM sources WHERE name = 'OMO-官網')
+       WHERE source_id IN (SELECT id FROM sources WHERE name IN ('官網'));
+      UPDATE leads SET source_id = (SELECT id FROM sources WHERE name = 'OMO-續約')
+       WHERE source_id IN (SELECT id FROM sources WHERE name IN ('續約', '線上轉線下'));
+      UPDATE lead_submissions SET source_id = (SELECT id FROM sources WHERE name = 'OMO-續約')
+       WHERE source_id IN (SELECT id FROM sources WHERE name IN ('續約', '線上轉線下'));
+
+      -- Every other source: removed when nothing points at it any more (the
+      -- mapped ones above, now empty), otherwise kept but switched off, so a
+      -- lead from 電話進線 still says so while new leads can't pick it. The
+      -- old grade scale (庫, 轉, 續&M) is retired with it.
+      DELETE FROM sources
+       WHERE name NOT IN ('OMO-Meta廣告', 'OMO-MGM', 'OMO-社群', 'OMO-官網', 'OMO-續約', '無業績成交', 'Winning學校')
+         AND id NOT IN (SELECT source_id FROM leads            WHERE source_id IS NOT NULL)
+         AND id NOT IN (SELECT source_id FROM lead_submissions WHERE source_id IS NOT NULL);
+      UPDATE sources SET active = 0, grade = '' WHERE name NOT IN ('OMO-Meta廣告', 'OMO-MGM', 'OMO-社群', 'OMO-官網', 'OMO-續約', '無業績成交', 'Winning學校');
+
+      -- Each source's sub-sources.
+      INSERT INTO sub_sources (source_id, name) SELECT id, '名單表單-Autoturn' FROM sources WHERE name = 'OMO-Meta廣告';
+      INSERT INTO sub_sources (source_id, name) SELECT id, '人脈轉介' FROM sources WHERE name = 'OMO-MGM';
+      INSERT INTO sub_sources (source_id, name) SELECT id, '舊生轉介' FROM sources WHERE name = 'OMO-MGM';
+      INSERT INTO sub_sources (source_id, name) SELECT id, 'Meta私訊' FROM sources WHERE name = 'OMO-社群';
+      INSERT INTO sub_sources (source_id, name) SELECT id, 'LINE私訊' FROM sources WHERE name = 'OMO-社群';
+      INSERT INTO sub_sources (source_id, name) SELECT id, 'WES官網' FROM sources WHERE name = 'OMO-官網';
+      INSERT INTO sub_sources (source_id, name) SELECT id, '線上轉線下補費用' FROM sources WHERE name = 'OMO-續約';
+      INSERT INTO sub_sources (source_id, name) SELECT id, '線上轉線下多買課' FROM sources WHERE name = 'OMO-續約';
+      INSERT INTO sub_sources (source_id, name) SELECT id, '線下學生續線下課' FROM sources WHERE name = 'OMO-續約';
+      INSERT INTO sub_sources (source_id, name) SELECT id, '轉讓方案接收' FROM sources WHERE name = '無業績成交';
+      INSERT INTO sub_sources (source_id, name) SELECT id, '共享方案接收' FROM sources WHERE name = '無業績成交';
+      INSERT INTO sub_sources (source_id, name) SELECT id, '其他' FROM sources WHERE name = '無業績成交';
+      INSERT INTO sub_sources (source_id, name) SELECT id, 'Winning學校' FROM sources WHERE name = 'Winning學校';
+      INSERT INTO sub_sources (source_id, name) SELECT id, 'OMO名單' FROM sources WHERE name = 'Winning學校';
+
+      -- Link leads whose stored text names one of their source's sub-sources.
+      -- Matched on how the text ends, which covers both a bare name
+      -- ("名單表單-Autoturn") and the converted import's "大類 / 細項" pair.
+      UPDATE leads
+         SET sub_source_id = (
+               SELECT ss.id FROM sub_sources ss
+                WHERE ss.source_id = leads.source_id
+                  AND length(leads.sub_source) >= length(ss.name)
+                  AND substr(leads.sub_source, -length(ss.name)) = ss.name
+                ORDER BY length(ss.name) DESC
+                LIMIT 1)
+       WHERE sub_source <> '' AND source_id IS NOT NULL;
+    `,
+  },
 ];

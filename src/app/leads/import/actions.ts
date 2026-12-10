@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { insertAuditLog } from "@/db/audit-log";
 import { inTransaction } from "@/db/index";
 import { findDuplicates, insertLead } from "@/db/leads";
-import { insertSource, listSources } from "@/db/sources";
+import { insertSource, insertSubSource, listSources, listSourcesWithSubs } from "@/db/sources";
 import { listUsers } from "@/db/users";
 import { can } from "@/domain/roles";
 import { requireUser } from "@/lib/auth";
@@ -25,6 +25,8 @@ export type ImportReport = {
   sheets?: string[];
   /** Sources the import will add to Source Management. */
   newSources?: string[];
+  /** Sub-sources it will add, as "Source / Sub-source". */
+  newSubSources?: string[];
   /** Why the file could not be used at all. */
   fatal?: ParseResult["fatal"] | "tooBig" | "noFile" | "permissionDenied";
   sheetName?: string;
@@ -51,6 +53,22 @@ export type ReportRow = {
  * function and then writes, so the preview can never describe a different
  * outcome from the one the button produces.
  */
+/**
+ * Every source's sub-sources by lower-cased name, switched-off ones included
+ * so a name is reused rather than duplicated. Also carries source names.
+ */
+function subSourceIndex() {
+  const index = new Map<number, Map<string, number>>() as Map<number, Map<string, number>> & {
+    names: Map<number, string>;
+  };
+  index.names = new Map();
+  for (const s of listSourcesWithSubs(true)) {
+    index.names.set(s.id, s.name);
+    index.set(s.id, new Map(s.subs.map((x) => [x.name.toLowerCase(), x.id])));
+  }
+  return index;
+}
+
 async function analyse(
   file: File | null,
   options: { checkExisting: boolean; sheet?: string },
@@ -107,9 +125,26 @@ async function analyse(
     if (willImport) keep.push(row);
   }
 
+  // Sub-sources are matched within the row's own source, so "其他" under one
+  // source never counts as "其他" under another. One the source lacks is
+  // created on import, like a missing source — listed here first.
+  const known = subSourceIndex();
+  const newSubs = new Map<string, string>(); // key → "Source / Sub"
+  for (const { lead } of keep) {
+    if (!lead.sub_source_name) continue;
+    const sourceKey = lead.new_source ? `new:${lead.new_source.toLowerCase()}` : `id:${lead.source_id}`;
+    const subKey = `${sourceKey}|${lead.sub_source_name.toLowerCase()}`;
+    const exists = lead.source_id && known.get(lead.source_id)?.has(lead.sub_source_name.toLowerCase());
+    if (!exists && !newSubs.has(subKey)) {
+      const sourceName = lead.new_source ?? known.names.get(lead.source_id!) ?? "";
+      newSubs.set(subKey, `${sourceName} / ${lead.sub_source_name}`);
+    }
+  }
+
   const report: ImportReport = {
     ok: true,
     sheets: parsed.sheets,
+    newSubSources: [...newSubs.values()],
     // Only names a kept row uses: the import creates nothing for a skipped
     // row, and the preview must not promise what the import won't do.
     newSources: parsed.newSources.filter((name) =>
@@ -155,27 +190,46 @@ export async function runImportAction(formData: FormData): Promise<ImportReport>
     // that is actually being imported are created — a skipped row must not
     // leave a source behind.
     const created = new Map<string, number>();
-    let sort = Math.max(0, ...listSources(true).map((s) => s.sort));
     for (const row of keep) {
       const name = row.lead.new_source;
       if (!name || created.has(name.toLowerCase())) continue;
-      sort += 1;
-      const id = insertSource(name, "", sort);
+      const id = insertSource(name, "");
       created.set(name.toLowerCase(), id);
       insertAuditLog({
         user_id: user.id,
         entity: "source",
         action: "create",
-        changes: { id, name, grade: "", sort, via: "import" },
+        changes: { id, name, grade: "", via: "import" },
       });
     }
 
+    // Then sub-sources, under the source each row ends up with.
+    const subs = subSourceIndex();
+    const subId = (sourceId: number | undefined, name: string | undefined) => {
+      if (!sourceId || !name) return undefined;
+      const bySource = subs.get(sourceId) ?? new Map<string, number>();
+      const found = bySource.get(name.toLowerCase());
+      if (found) return found;
+      const id = insertSubSource(sourceId, name);
+      bySource.set(name.toLowerCase(), id);
+      subs.set(sourceId, bySource);
+      insertAuditLog({
+        user_id: user.id,
+        entity: "source",
+        action: "update",
+        changes: { id: sourceId, subs: { added: [name] }, via: "import" },
+      });
+      return id;
+    };
+
     let n = 0;
-    for (const { lead: { new_source, ...lead }, rowNumber } of keep) {
+    for (const { lead: { new_source, sub_source_name, ...lead }, rowNumber } of keep) {
       const row = { lead, rowNumber };
+      const sourceId = new_source ? created.get(new_source.toLowerCase()) : row.lead.source_id;
       const id = insertLead({
         ...row.lead,
-        source_id: new_source ? created.get(new_source.toLowerCase()) : row.lead.source_id,
+        source_id: sourceId,
+        sub_source_id: subId(sourceId, sub_source_name),
         // Every lead needs a date; a file without one means "arrived today".
         entry_date: row.lead.entry_date || todayISO(),
       });

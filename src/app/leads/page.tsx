@@ -4,7 +4,7 @@ import { requirePermission } from "@/lib/auth";
 import { can } from "@/domain/roles";
 import { listLeads, type LeadListFilter, type LeadListRow } from "@/db/leads";
 import { buildLeadFilter, filterQuery } from "@/lib/lead-filter";
-import { listSources } from "@/db/sources";
+import { listSources, listSourcesWithSubs } from "@/db/sources";
 import { listUsers } from "@/db/users";
 import { LEAD_STATUSES } from "@/domain/lead-status";
 import { AGE_GROUPS, LEARNING_NEEDS, STUDENT_TYPES, CONTACT_CHANNELS, CONTACT_RESULTS, SEASONS, STAGE_TYPES, optionLabel } from "@/domain/enums";
@@ -65,6 +65,10 @@ export default async function LeadsPage({
     value: String(s.id),
     label: s.name,
   }));
+  // Every active sub-source, tagged with its source, for the pickers.
+  const subSources = listSourcesWithSubs(false).flatMap((s) =>
+    s.subs.map((x) => ({ value: String(x.id), label: x.name, sourceId: String(s.id) })),
+  );
   const allUsers = listUsers();
   const assistants = allUsers
     .filter((u) => u.active && (u.role === "assistant" || u.role === "admin"))
@@ -156,6 +160,8 @@ export default async function LeadsPage({
     email: lead.email,
     line_id: lead.line_id,
     source_id: lead.source_id,
+    sub_source_id: lead.sub_source_id,
+    sub_source_name: lead.sub_source_name,
     assistant_id: lead.assistant_id,
     sales_id: lead.sales_id,
     entry_date: lead.entry_date,
@@ -235,6 +241,7 @@ export default async function LeadsPage({
           </a>
           <AddLeadModal
             sources={sources}
+            subSources={subSources}
             assistants={assistants}
             salesUsers={salesUsers}
             ageGroups={ageGroupOptions}
@@ -335,8 +342,15 @@ export default async function LeadsPage({
                   <td className="max-w-[14rem] truncate px-4 py-3.5 text-muted">
                     {lead.email || "—"}
                   </td>
-                  <td className="max-w-[10rem] truncate px-4 py-3.5 text-muted">
-                    {lead.source_name ?? "—"}
+                  <td className="max-w-[11rem] px-4 py-3.5 text-muted">
+                    <span className="block truncate" title={lead.source_name ?? undefined}>
+                      {lead.source_name ?? "—"}
+                    </span>
+                    {lead.sub_source_name && (
+                      <span className="block truncate text-xs opacity-75" title={lead.sub_source_name}>
+                        {lead.sub_source_name}
+                      </span>
+                    )}
                   </td>
                   <td className="px-4 py-3.5 text-muted">
                     {canEdit ? (
@@ -389,6 +403,7 @@ export default async function LeadsPage({
                       <EditLeadModal
                         lead={editable(lead)}
                         sources={sources}
+                        subSources={subSources}
                         assistants={assistants}
                         salesUsers={salesUsers}
                         ageGroups={ageGroupOptions}
@@ -474,6 +489,7 @@ export default async function LeadsPage({
                 {lead.source_name && (
                   <span className="rounded-md bg-surface-strong px-2 py-0.5 text-muted">
                     {lead.source_name}
+                    {lead.sub_source_name && ` / ${lead.sub_source_name}`}
                   </span>
                 )}
                 {lead.season && (
@@ -540,6 +556,7 @@ export default async function LeadsPage({
                       <EditLeadModal
                         lead={editable(lead)}
                         sources={sources}
+                        subSources={subSources}
                         assistants={assistants}
                         salesUsers={salesUsers}
                         ageGroups={ageGroupOptions}

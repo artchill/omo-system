@@ -245,6 +245,7 @@
         "email": "電子郵件",
         "line_id": "LINE ID",
         "source": "來源",
+        "sub_source": "來源細部分類",
         "assistant": "業務助理",
         "sales": "業務",
         "entry_date": "進單日",
@@ -285,13 +286,16 @@
       },
       "more": "…另外 {count} 列未顯示。",
       "newSources": "新來源（匯入時會加入來源管理，等級請到那裡設定）：",
-      "newSourcesAdded": "已加入來源管理，請到那裡設定等級："
+      "newSourcesAdded": "已加入來源管理，請到那裡設定等級：",
+      "newSubSources": "新細部分類（匯入時會加入來源管理）：",
+      "newSubSourcesAdded": "已加入來源管理的細部分類："
     },
     "assign": {
       "label": "{name} 的業務助理",
       "unassigned": "未指派",
       "failed": "儲存失敗，已還原為原本的業務助理。"
-    }
+    },
+    "subSource": "來源細部分類"
   },
   "ContactLog": {
     "add": "新增聯繫",
@@ -402,7 +406,6 @@
     "name": "來源名稱",
     "grade": "等級",
     "active": "啟用",
-    "sort": "排序",
     "edit": "編輯來源",
     "subtitle": "共 {count} 個來源",
     "gradeUnset": "未設定",
@@ -414,7 +417,16 @@
       "confirm": "確定刪除「{name}」？刪除後無法復原。",
       "inUse": "「{name}」目前有 {count} 筆名單使用中，無法刪除。",
       "deactivateHint": "若不想讓新名單再選到它，請按「編輯來源」並取消「啟用」。已使用的名單會保留這個來源。"
-    }
+    },
+    "subSources": "來源細部分類",
+    "addSub": "新增細部分類",
+    "subPlaceholder": "細部分類名稱",
+    "removeSub": "移除 {name}",
+    "noSubs": "尚無細部分類。",
+    "subUsage": "有 {count} 筆名單使用",
+    "subsHiddenNote": "{names} 仍有名單使用，儲存後只會從新名單的選項中隱藏，不會刪除；已使用的名單會保留。",
+    "gradeNone": "無等級（-）",
+    "sortedByGrade": "依等級排序：A、B、C、MGM、續、無等級，未設定排最後。"
   },
   "AuditLog": {
     "title": "稽核紀錄",

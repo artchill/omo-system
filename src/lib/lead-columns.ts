@@ -18,6 +18,7 @@ export const LEAD_COLUMN_KEYS = [
   "email",
   "line_id",
   "source",
+  "sub_source",
   "assistant",
   "sales",
   "entry_date",
@@ -50,6 +51,8 @@ export const LEAD_COLUMNS: LeadColumn[] = [
   { key: "email", header: { "zh-Hant": "電子郵件", en: "Email" }, aliases: ["email", "信箱", "電郵"], width: 26 },
   { key: "line_id", header: { "zh-Hant": "LINE ID", en: "LINE ID" }, aliases: ["line", "lineid"], width: 16 },
   { key: "source", header: { "zh-Hant": "來源", en: "Source" }, aliases: ["來源大類"], width: 14 },
+  // W+ calls it 來源細項; the source list calls it 來源細部分類.
+  { key: "sub_source", header: { "zh-Hant": "來源細部分類", en: "Sub-source" }, aliases: ["子來源", "來源細項"], width: 22 },
   { key: "assistant", header: { "zh-Hant": "業務助理", en: "Assistant" }, width: 14 },
   { key: "sales", header: { "zh-Hant": "業務", en: "Sales" }, aliases: ["負責人"], width: 14 },
   { key: "entry_date", header: { "zh-Hant": "進單日", en: "Entry date" }, width: 12 },

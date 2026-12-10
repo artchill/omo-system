@@ -14,6 +14,7 @@ import {
   findDuplicates,
 } from "@/db/leads";
 import { findUserById } from "@/db/users";
+import { findSubSourceById } from "@/db/sources";
 import { insertContactLog } from "@/db/contact-logs";
 import { insertStageEvent } from "@/db/stage-events";
 import { insertConsultInvite, updateConsultAttendance } from "@/db/consult-invites";
@@ -67,6 +68,24 @@ const OPTION_FIELDS: Record<string, readonly string[]> = {
   student_type: STUDENT_TYPES,
 };
 
+/**
+ * A sub-source only stands if it belongs to the lead's source. Picking one
+ * and then changing the source, or a hand-made post, would otherwise leave a
+ * lead filed as "OMO-官網 / Meta私訊". A switched-off sub-source is refused
+ * too, unless it is the one the lead already has.
+ */
+function resolveSubSource(
+  raw: FormDataEntryValue | null,
+  sourceId: number | null | undefined,
+  currentId: number | null = null,
+): number | null {
+  const id = parseInt(String(raw ?? ""), 10) || null;
+  if (!id || !sourceId) return null;
+  const sub = findSubSourceById(id);
+  if (!sub || sub.source_id !== sourceId) return null;
+  return sub.active === 1 || sub.id === currentId ? sub.id : null;
+}
+
 // ── Create Lead ───────────────────────────────────────────────────
 export async function createLeadAction(fd: FormData) {
   const user = await requireUser();
@@ -91,6 +110,7 @@ export async function createLeadAction(fd: FormData) {
   const id = insertLead({
     entry_date: cleanText(fd.get("entry_date"), 10) || todayISO(),
     source_id: sourceId,
+    sub_source_id: resolveSubSource(fd.get("sub_source_id"), sourceId) ?? undefined,
     assistant_id: assistantId,
     sales_id: salesId,
     name,
@@ -180,6 +200,19 @@ export async function updateLeadAction(fd: FormData) {
       fields[key] = val;
       changes[key] = [oldVal, val];
     }
+  }
+
+  // Sub-source, checked against the source the lead ends up with.
+  const finalSource = "source_id" in fields ? (fields.source_id as number | null) : existing.source_id;
+  // A form without the field keeps the current one, as long as it still
+  // belongs to the source.
+  const postedSub = fd.has("sub_source_id")
+    ? fd.get("sub_source_id")
+    : String(existing.sub_source_id ?? "");
+  const subId = resolveSubSource(postedSub, finalSource, existing.sub_source_id);
+  if (subId !== existing.sub_source_id) {
+    fields.sub_source_id = subId;
+    changes.sub_source_id = [existing.sub_source_id, subId];
   }
 
   if (Object.keys(fields).length > 0) {

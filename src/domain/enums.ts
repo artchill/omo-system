@@ -116,7 +116,13 @@ export const ABSENT_REASONS = [
 export type AbsentReason = (typeof ABSENT_REASONS)[number];
 
 // ── Source grades ─────────────────────────────────────────────────
-export const SOURCE_GRADES = ["A", "B", "C", "庫", "轉", "續&M", ""] as const;
+/**
+ * Source grades, best first — the order Source Management and every source
+ * dropdown sort by. "-" means deliberately ungraded (無業績成交, Winning學校);
+ * "" means not set yet, which is how a source an import created arrives, and
+ * sorts last so it is easy to find.
+ */
+export const SOURCE_GRADES = ["A", "B", "C", "MGM", "續", "-"] as const;
 export type SourceGrade = (typeof SOURCE_GRADES)[number];
 
 // ── Season (淡旺季) ────────────────────────────────────────────────

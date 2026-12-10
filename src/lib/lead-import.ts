@@ -58,6 +58,11 @@ export type ImportedLead = {
   source_id?: number;
   /** Set instead of source_id when the source is created by this import. */
   new_source?: string;
+  /**
+   * The sub-source as written. Matched to the row's source when importing,
+   * where the database is at hand; the parser only reads the cell.
+   */
+  sub_source_name?: string;
   assistant_id?: number;
   sales_id?: number;
   entry_date: string;
@@ -458,6 +463,7 @@ export async function parseLeadWorkbook(
         line_id: lineId,
         source_id: sourceId,
         new_source: sourceName,
+        sub_source_name: sourceText ? take("sub_source", 50) || undefined : undefined,
         assistant_id: assistantId,
         sales_id: salesId,
         entry_date: entryDate,

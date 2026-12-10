@@ -9,6 +9,9 @@ export type LeadRow = {
   entry_time: string;
   cycle_start: string | null;
   source_id: number | null;
+  /** One of the source's sub-sources (sub_sources), or none. */
+  sub_source_id: number | null;
+  /** Legacy free text from before sub-sources were a list. Not shown. */
   sub_source: string;
   assistant_id: number | null;
   sales_id: number | null;
@@ -36,6 +39,7 @@ export type LeadRow = {
 /** Extended lead row with joined source/user names for list views */
 export type LeadListRow = LeadRow & {
   source_name: string | null;
+  sub_source_name: string | null;
   assistant_name: string | null;
   sales_name: string | null;
   contact_count: number;
@@ -138,6 +142,7 @@ export function listLeads(filter: LeadListFilter = {}): {
     .prepare(
       `SELECT l.*,
               s.name AS source_name,
+              ss.name AS sub_source_name,
               ua.name AS assistant_name,
               us.name AS sales_name,
               (SELECT COUNT(*) FROM contact_logs cl WHERE cl.lead_id = l.id) AS contact_count,
@@ -149,6 +154,7 @@ export function listLeads(filter: LeadListFilter = {}): {
               ulc.name     AS latest_contact_by
        FROM leads l
        LEFT JOIN sources s  ON s.id  = l.source_id
+       LEFT JOIN sub_sources ss ON ss.id = l.sub_source_id
        LEFT JOIN users   ua ON ua.id = l.assistant_id
        LEFT JOIN users   us ON us.id = l.sales_id
        LEFT JOIN contact_logs lc
@@ -170,6 +176,7 @@ export function findLeadById(id: number): LeadListRow | undefined {
     .prepare(
       `SELECT l.*,
               s.name AS source_name,
+              ss.name AS sub_source_name,
               ua.name AS assistant_name,
               us.name AS sales_name,
               (SELECT COUNT(*) FROM contact_logs cl WHERE cl.lead_id = l.id) AS contact_count,
@@ -181,6 +188,7 @@ export function findLeadById(id: number): LeadListRow | undefined {
               ulc.name     AS latest_contact_by
        FROM leads l
        LEFT JOIN sources s  ON s.id  = l.source_id
+       LEFT JOIN sub_sources ss ON ss.id = l.sub_source_id
        LEFT JOIN users   ua ON ua.id = l.assistant_id
        LEFT JOIN users   us ON us.id = l.sales_id
        LEFT JOIN contact_logs lc
@@ -196,7 +204,7 @@ export function findLeadById(id: number): LeadListRow | undefined {
 export type NewLead = {
   entry_date: string;
   source_id?: number;
-  sub_source?: string;
+  sub_source_id?: number;
   assistant_id?: number;
   sales_id?: number;
   name: string;
@@ -220,7 +228,7 @@ export function insertLead(l: NewLead): number {
   const r = db()
     .prepare(
       `INSERT INTO leads (
-        entry_date, cycle_start, source_id, sub_source,
+        entry_date, cycle_start, source_id, sub_source_id,
         assistant_id, sales_id, status,
         name, phone, email, line_id,
         age_group, need, student_type, note,
@@ -233,7 +241,7 @@ export function insertLead(l: NewLead): number {
       l.entry_date,
       l.entry_date, // cycle_start = entry_date initially
       l.source_id ?? null,
-      l.sub_source ?? "",
+      l.sub_source_id ?? null,
       l.assistant_id ?? null,
       l.sales_id ?? null,
       l.name,
