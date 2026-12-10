@@ -17,12 +17,13 @@ import { Pagination } from "./Pagination";
 import { QuickContactModal } from "./QuickContactModal";
 import { StopPropagation } from "./StopPropagation";
 import { ContactHint } from "./ContactHint";
+import { DualScrollX } from "@/components/DualScrollX";
 import { AssistantSelect } from "./AssistantSelect";
 import { EditLeadModal } from "./EditLeadModal";
 import { StageChip, isStage } from "./StageChip";
 import { formatDateTime, toISODate } from "@/lib/format";
 
-const PAGE_SIZE = 30;
+const PAGE_SIZE = 20;
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -254,13 +255,7 @@ export default async function LeadsPage({
 
       {/* ── Desktop table (xl+) ─────────────────────────────── */}
       <div className="glass hidden overflow-hidden xl:block">
-        {/*
-          `relative` so absolutely positioned descendants — the sr-only label
-          in the last header cell — resolve against this scroller instead of
-          the viewport. Without it that 1px span sat past the right edge of
-          the page and gave the whole document a horizontal scrollbar.
-        */}
-        <div className="relative overflow-x-auto">
+        <DualScrollX label={t("title")}>
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-edge text-left text-xs font-medium uppercase tracking-wider text-muted">
@@ -419,7 +414,7 @@ export default async function LeadsPage({
               ))}
             </tbody>
           </table>
-        </div>
+        </DualScrollX>
 
         {rows.length === 0 && (
           <p className="px-5 py-12 text-center text-sm text-muted">
