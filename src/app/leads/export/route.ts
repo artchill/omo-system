@@ -33,7 +33,6 @@ export async function GET(request: Request) {
     email: l.email,
     line_id: l.line_id,
     source: l.source_name ?? "",
-    sub_source: l.sub_source,
     assistant: l.assistant_name ?? "",
     sales: l.sales_name ?? "",
     entry_date: l.entry_date,

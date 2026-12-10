@@ -110,13 +110,11 @@ export default async function LeadDetailPage({ params }: PageProps) {
 
   const editLabels: Record<string, string> = {
     edit: tc("edit"),
-    editTitle: `${tc("edit")} — ${lead.name}`,
     name: t("name"),
     phone: t("phone"),
     email: t("email"),
     lineId: t("lineId"),
     source: t("source"),
-    subSource: t("subSource"),
     assistant: t("assistant"),
     sales: t("sales"),
     entryDate: t("entryDate"),
@@ -428,7 +426,7 @@ export default async function LeadDetailPage({ params }: PageProps) {
               {lead.source_name && (
                 <div>
                   <span className="block text-[0.8rem] text-muted">{t("source")}</span>
-                  <p>{lead.source_name}{lead.sub_source ? ` / ${lead.sub_source}` : ""}</p>
+                  <p>{lead.source_name ?? "—"}</p>
                 </div>
               )}
               {lead.assistant_name && (
@@ -495,7 +493,6 @@ export default async function LeadDetailPage({ params }: PageProps) {
                 email: lead.email,
                 line_id: lead.line_id,
                 source_id: lead.source_id,
-                sub_source: lead.sub_source,
                 assistant_id: lead.assistant_id,
                 sales_id: lead.sales_id,
                 entry_date: lead.entry_date,

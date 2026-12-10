@@ -58,7 +58,6 @@ export type ImportedLead = {
   source_id?: number;
   /** Set instead of source_id when the source is created by this import. */
   new_source?: string;
-  sub_source: string;
   assistant_id?: number;
   sales_id?: number;
   entry_date: string;
@@ -459,7 +458,6 @@ export async function parseLeadWorkbook(
         line_id: lineId,
         source_id: sourceId,
         new_source: sourceName,
-        sub_source: take("sub_source", 100),
         assistant_id: assistantId,
         sales_id: salesId,
         entry_date: entryDate,

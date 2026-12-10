@@ -14,7 +14,6 @@ interface Props {
     email: string;
     line_id: string;
     source_id: number | null;
-    sub_source: string;
     assistant_id: number | null;
     sales_id: number | null;
     entry_date: string;
@@ -79,7 +78,7 @@ export function EditLeadModal({
         {labels.edit}
       </button>
 
-      <Modal open={open} onClose={() => setOpen(false)} title={labels.editTitle} size="wide">
+      <Modal open={open} onClose={() => setOpen(false)} title={`${labels.edit} — ${lead.name}`} size="wide">
         <form onSubmit={handleSubmit} className="space-y-4">
           {error && <p className="text-sm text-bad">{error}</p>}
 
@@ -105,21 +104,15 @@ export function EditLeadModal({
             </label>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block">
-              <span className="mb-1 block text-xs text-muted">{labels.source}</span>
-              <select name="source_id" defaultValue={lead.source_id ?? ""} className="field w-full">
-                <option value="">—</option>
-                {sources.map((s) => (
-                  <option key={s.value} value={s.value}>{s.label}</option>
-                ))}
-              </select>
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-xs text-muted">{labels.subSource}</span>
-              <input name="sub_source" defaultValue={lead.sub_source} className="field w-full" />
-            </label>
-          </div>
+          <label className="block">
+            <span className="mb-1 block text-xs text-muted">{labels.source}</span>
+            <select name="source_id" defaultValue={lead.source_id ?? ""} className="field w-full">
+              <option value="">—</option>
+              {sources.map((s) => (
+                <option key={s.value} value={s.value}>{s.label}</option>
+              ))}
+            </select>
+          </label>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block">

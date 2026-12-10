@@ -91,7 +91,6 @@ export async function createLeadAction(fd: FormData) {
   const id = insertLead({
     entry_date: cleanText(fd.get("entry_date"), 10) || todayISO(),
     source_id: sourceId,
-    sub_source: cleanText(fd.get("sub_source"), 100),
     assistant_id: assistantId,
     sales_id: salesId,
     name,
@@ -138,7 +137,7 @@ export async function updateLeadAction(fd: FormData) {
 
   for (const key of [
     "name", "phone", "email", "line_id", "age_group", "need",
-    "student_type", "note", "lead_note", "sub_source", "expected_depart",
+    "student_type", "note", "lead_note", "expected_depart",
     "expected_weeks", "next_contact", "entry_date",
   ]) {
     const val = fd.get(key);

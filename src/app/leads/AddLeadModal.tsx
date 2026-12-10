@@ -79,21 +79,15 @@ export function AddLeadModal({
           </div>
 
           {/* Row: source + sub-source */}
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block">
-              <span className="mb-1 block text-xs text-muted">{labels.source}</span>
+          <label className="block">
+            <span className="mb-1 block text-xs text-muted">{labels.source}</span>
               <select name="source_id" className="field w-full">
                 <option value="">—</option>
                 {sources.map((s) => (
                   <option key={s.value} value={s.value}>{s.label}</option>
                 ))}
               </select>
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-xs text-muted">{labels.subSource}</span>
-              <input name="sub_source" className="field w-full" />
-            </label>
-          </div>
+          </label>
 
           {/* Row: assistant + sales */}
           <div className="grid gap-4 sm:grid-cols-2">
