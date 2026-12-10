@@ -448,4 +448,16 @@ export const MIGRATIONS: { id: number; sql: string }[] = [
        WHERE assistant_id IS NOT NULL;
     `,
   },
+  {
+    // 10 — sales assistants see the home dashboard too
+    id: 10,
+    sql: `
+      -- Added to whatever is stored, so a setting an admin already changed
+      -- keeps its other roles. Can be switched off again in Settings.
+      UPDATE settings
+         SET value = value || ',assistant'
+       WHERE key = 'dashboard_visibility'
+         AND (',' || replace(value, ' ', '') || ',') NOT LIKE '%,assistant,%';
+    `,
+  },
 ];

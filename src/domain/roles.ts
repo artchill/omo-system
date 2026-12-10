@@ -26,8 +26,8 @@ export const PERMISSIONS = {
   "leads.delete": ["admin"],
   "deals.create": ["admin", "sales", "assistant"],
   "deals.edit_financials": ["admin", "sales"],
-  "dashboard.view": ["admin", "sales"],
-  "dashboard.assistants": ["admin", "sales"],
+  // Who sees the home dashboard is not fixed here: an admin chooses the roles
+  // in Settings (dashboard_visibility; see dashboardRoles in db/settings).
   "settings.manage": ["admin"],
   "audit.view": ["admin"],
   "sources.manage": ["admin"],

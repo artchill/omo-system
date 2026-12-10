@@ -1,4 +1,5 @@
 import "server-only";
+import { isRole, type Role } from "@/domain/roles";
 import { db } from "./index";
 
 export function getSetting(key: string): string | undefined {
@@ -63,4 +64,15 @@ export function getCommissionDefaults(): {
     rateCamp: parseFloat(getSetting("default_rate_camp") ?? "0.25"),
     rateDay: parseFloat(getSetting("default_rate_day") ?? "0.20"),
   };
+}
+
+/**
+ * Roles that see the home dashboard — cards and the assistant comparisons
+ * alike — from the dashboard_visibility setting. Unknown words are dropped,
+ * and admin is always included so nobody can lock the admins out.
+ */
+export function dashboardRoles(): Role[] {
+  const raw = getSetting("dashboard_visibility") ?? "admin,sales";
+  const listed = raw.split(",").map((r) => r.trim()).filter(isRole);
+  return [...new Set<Role>(["admin", ...listed])];
 }

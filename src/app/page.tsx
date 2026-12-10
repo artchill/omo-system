@@ -2,8 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { Shell } from "@/components/Header";
 import { DualScrollX } from "@/components/DualScrollX";
 import { requireUser } from "@/lib/auth";
-import { can } from "@/domain/roles";
-import { getSetting } from "@/db/settings";
+import { dashboardRoles } from "@/db/settings";
 import {
   getAssistantFunnels,
   getDashboardTotals,
@@ -55,10 +54,9 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
     getTranslations("Dashboard"),
   ]);
 
-  // Check dashboard visibility
-  const visibility = getSetting("dashboard_visibility") ?? "admin,sales";
-  const allowedRoles = visibility.split(",").map((s) => s.trim());
-  const canSeeDashboard = allowedRoles.includes(user.role) || can(user.role, "dashboard.view");
+  // One rule for the whole page, set by an admin in Settings: a role that
+  // may see the dashboard sees all of it, assistant comparisons included.
+  const canSeeDashboard = dashboardRoles().includes(user.role);
 
   if (!canSeeDashboard) {
     return (
@@ -72,7 +70,7 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
 
   const range = resolveDashboardRange(await searchParams, todayISO());
   const m = getDashboardTotals(range);
-  const showAssistants = can(user.role, "dashboard.assistants");
+  const showAssistants = canSeeDashboard;
   const newTable = showAssistants ? getAssistantFunnels("new", range) : [];
   const allTable = showAssistants ? getAssistantFunnels("all", range) : [];
 

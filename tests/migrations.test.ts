@@ -163,3 +163,19 @@ test("migration 9 backfills when each lead got its current assistant", () => {
   assert.equal(at(2), "2026-12-03T01:00:00.000Z");
   assert.equal(at(3), null);
 });
+
+test("migration 10 opens the dashboard to assistants without dropping other roles", () => {
+  const sql = MIGRATIONS.find((m) => m.id === 10)!.sql;
+  for (const [before, after] of [
+    ["admin,sales", "admin,sales,assistant"],
+    ["admin", "admin,assistant"], // an admin had narrowed it: still only adds
+    ["admin, assistant", "admin, assistant"], // already there: untouched
+  ]) {
+    const d = new DatabaseSync(":memory:");
+    d.exec("CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
+    d.prepare("INSERT INTO settings VALUES ('dashboard_visibility', ?)").run(before);
+    d.exec(sql);
+    const { value } = d.prepare("SELECT value FROM settings").get() as { value: string };
+    assert.equal(value, after, `from "${before}"`);
+  }
+});

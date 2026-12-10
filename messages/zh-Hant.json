@@ -453,7 +453,8 @@
     "defaultRateCamp": "CAMP 佣金率",
     "defaultRateDay": "走讀佣金率",
     "dashboardVisibility": "儀表板可見角色",
-    "saved": "設定已儲存。"
+    "saved": "設定已儲存。",
+    "dashboardVisibilityHint": "管理員一律看得到。勾選的角色會看到完整的儀表板，包括助理比較。"
   },
   "Dashboard": {
     "title": "儀表板",

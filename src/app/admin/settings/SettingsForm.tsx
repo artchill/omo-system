@@ -6,9 +6,13 @@ import { saveSettingsAction } from "./actions";
 interface Props {
   settings: Record<string, string>;
   labels: Record<string, string>;
+  roles: { value: string; label: string }[];
 }
 
-export function SettingsForm({ settings, labels }: Props) {
+export function SettingsForm({ settings, labels, roles }: Props) {
+  const visibleTo = (settings.dashboard_visibility ?? "admin,sales")
+    .split(",")
+    .map((r) => r.trim());
   const [saved, setSaved] = useState(false);
   const [isPending, startTransition] = useTransition();
 
@@ -130,17 +134,30 @@ export function SettingsForm({ settings, labels }: Props) {
         </label>
       </div>
 
-      {/* Dashboard visibility */}
-      <label className="block">
-        <span className="mb-1 block text-sm font-medium">{labels.dashboardVisibility}</span>
-        <input
-          name="dashboard_visibility"
-          defaultValue={settings.dashboard_visibility ?? "admin,sales"}
-          className="field w-full max-w-sm"
-          placeholder="admin,sales"
-        />
-        <span className="mt-1 block text-xs text-muted">Comma-separated roles</span>
-      </label>
+      {/* Dashboard visibility — admin is always on */}
+      <fieldset>
+        <legend className="mb-2 block text-sm font-medium">{labels.dashboardVisibility}</legend>
+        <input type="hidden" name="dashboard_visibility_sent" value="1" />
+        <div className="flex flex-wrap gap-x-6 gap-y-2">
+          {roles.map((r) => {
+            const always = r.value === "admin";
+            return (
+              <label key={r.value} className="flex cursor-pointer select-none items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  name="dashboard_visibility"
+                  value={r.value}
+                  defaultChecked={always || visibleTo.includes(r.value)}
+                  disabled={always}
+                  className="size-4 rounded accent-[var(--accent-to)]"
+                />
+                {r.label}
+              </label>
+            );
+          })}
+        </div>
+        <span className="mt-1 block text-xs text-muted">{labels.dashboardVisibilityHint}</span>
+      </fieldset>
 
       <button type="submit" className="btn btn-primary" disabled={isPending}>
         {isPending ? "…" : labels.save}

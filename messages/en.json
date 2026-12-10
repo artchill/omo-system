@@ -453,7 +453,8 @@
     "defaultRateCamp": "CAMP commission rate",
     "defaultRateDay": "Day student commission rate",
     "dashboardVisibility": "Dashboard visible to",
-    "saved": "Settings saved."
+    "saved": "Settings saved.",
+    "dashboardVisibilityHint": "Admins always see it. A role that can see the dashboard sees all of it, assistant comparisons included."
   },
   "Dashboard": {
     "title": "Dashboard",
