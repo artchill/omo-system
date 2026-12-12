@@ -43,7 +43,7 @@ export default async function LeadDetailPage({ params }: PageProps) {
   const user = await requirePermission("leads.view");
   const { id: idStr } = await params;
   const id = parseInt(idStr, 10);
-  const lead = findLeadById(id);
+  const lead = await findLeadById(id);
   // A lead that isn't yours looks exactly like one that doesn't exist, so an
   // id typed into the address tells an assistant nothing.
   if (!lead || !canSeeLead(user, lead)) return notFound();
@@ -72,19 +72,19 @@ export default async function LeadDetailPage({ params }: PageProps) {
     getLocale(),
   ]);
 
-  const deals = listDealsByLead(id);
-  const timeline = listLeadTimeline(id);
-  const leadNotes = listLeadNotes(id);
+  const deals = await listDealsByLead(id);
+  const timeline = await listLeadTimeline(id);
+  const leadNotes = await listLeadNotes(id);
 
-  const sources = listSources(false).map((s) => ({
+  const sources = (await listSources(false)).map((s) => ({
     value: String(s.id),
     label: s.name,
   }));
   // Every active sub-source, tagged with its source, for the pickers.
-  const subSources = listSourcesWithSubs(false).flatMap((s) =>
+  const subSources = (await listSourcesWithSubs(false)).flatMap((s) =>
     s.subs.map((x) => ({ value: String(x.id), label: x.name, sourceId: String(s.id) })),
   );
-  const allUsers = listUsers();
+  const allUsers = await listUsers();
   const tUsers = await getTranslations("Users");
 
   /**
@@ -191,7 +191,7 @@ export default async function LeadDetailPage({ params }: PageProps) {
   // Consult invite labels
 
   // Deal labels
-  const commDefaults = getCommissionDefaults();
+  const commDefaults = await getCommissionDefaults();
   const dealLabels: Record<string, string> = {
     title: t("deals"),
     add: tD("add"),

@@ -3,8 +3,8 @@ kind: Deployment
 metadata:
   name: omo-system
 spec:
-  replicas: 1
-  strategy: {type: Recreate}
+  replicas: 2
+  strategy: {type: RollingUpdate, rollingUpdate: {maxUnavailable: 0, maxSurge: 1}}
   selector:
     matchLabels: {app: omo-system}
   template:
@@ -19,6 +19,11 @@ spec:
         runAsGroup: 1000
         fsGroup: 1000
         seccompProfile: {type: RuntimeDefault}
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector: {matchLabels: {app: omo-system}}
       containers:
         - name: web
           image: {{ required "set image to the published registry digest" .Values.image | quote }}
@@ -29,7 +34,14 @@ spec:
           env:
             - name: SETUP_CODE_SHA256
               valueFrom: {secretKeyRef: {name: omo-setup, key: digest}}
-          volumeMounts: [{name: data, mountPath: /data}]
+            - {name: PGHOST, value: omo-pg-rw.omo-system-db.svc}
+            - {name: PGDATABASE, value: omo}
+            - {name: PGUSER, value: omo}
+            - name: PGPASSWORD
+              valueFrom: {secretKeyRef: {name: omo-postgres, key: password}}
+            - {name: PGSSLMODE, value: verify-full}
+            - {name: NODE_EXTRA_CA_CERTS, value: /etc/omo-postgres/ca.crt}
+          volumeMounts: [{name: postgres-ca, mountPath: /etc/omo-postgres, readOnly: true}]
           readinessProbe:
             httpGet: {path: /login, port: http}
             periodSeconds: 10
@@ -41,5 +53,5 @@ spec:
             requests: {cpu: 100m, memory: 192Mi}
             limits: {cpu: "1", memory: 640Mi}
       volumes:
-        - name: data
-          persistentVolumeClaim: {claimName: omo-data}
+        - name: postgres-ca
+          configMap: {name: omo-postgres-ca}

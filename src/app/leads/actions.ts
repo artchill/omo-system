@@ -82,14 +82,14 @@ const OPTION_FIELDS: Record<string, readonly string[]> = {
  * lead filed as "OMO-官網 / Meta私訊". A switched-off sub-source is refused
  * too, unless it is the one the lead already has.
  */
-function resolveSubSource(
+async function resolveSubSource(
   raw: FormDataEntryValue | null,
   sourceId: number | null | undefined,
   currentId: number | null = null,
-): number | null {
+): Promise<number | null> {
   const id = parseInt(String(raw ?? ""), 10) || null;
   if (!id || !sourceId) return null;
-  const sub = findSubSourceById(id);
+  const sub = await findSubSourceById(id);
   if (!sub || sub.source_id !== sourceId) return null;
   return sub.active === 1 || sub.id === currentId ? sub.id : null;
 }
@@ -99,8 +99,8 @@ function resolveSubSource(
  * that isn't theirs read the same, so an assistant can't use an id to learn
  * which leads exist. Every action below that takes a lead id goes through it.
  */
-function leadFor(user: { id: number; role: Role }, id: number) {
-  const lead = id ? findLeadById(id) : undefined;
+async function leadFor(user: { id: number; role: Role }, id: number) {
+  const lead = id ? await findLeadById(id) : undefined;
   return lead && canSeeLead(user, lead) ? lead : undefined;
 }
 
@@ -117,7 +117,7 @@ export async function createLeadAction(fd: FormData) {
   const lineId = cleanText(fd.get("line_id"), 50);
 
   // Duplicate check
-  const dupes = findDuplicates(email, phone, lineId);
+  const dupes = await findDuplicates(email, phone, lineId);
   // We still allow creation, but we return the warning
   const duplicateWarning = dupes.length > 0;
 
@@ -125,10 +125,10 @@ export async function createLeadAction(fd: FormData) {
   const assistantId = parseInt(String(fd.get("assistant_id") ?? ""), 10) || undefined;
   const salesId = parseInt(String(fd.get("sales_id") ?? ""), 10) || undefined;
 
-  const id = insertLead({
+  const id = await insertLead({
     entry_date: cleanText(fd.get("entry_date"), 10) || todayISO(),
     source_id: sourceId,
-    sub_source_id: resolveSubSource(fd.get("sub_source_id"), sourceId) ?? undefined,
+    sub_source_id: await resolveSubSource(fd.get("sub_source_id"), sourceId) ?? undefined,
     assistant_id: assistantId,
     sales_id: salesId,
     name,
@@ -147,7 +147,7 @@ export async function createLeadAction(fd: FormData) {
     entry_time: cleanTime(fd.get("entry_time")),
   });
 
-  insertAuditLog({
+  await insertAuditLog({
     user_id: user.id,
     lead_id: id,
     entity: "lead",
@@ -165,7 +165,7 @@ export async function updateLeadAction(fd: FormData) {
   if (!can(user.role, "leads.edit")) return { error: "permissionDenied" as const };
 
   const id = parseInt(String(fd.get("id") ?? "0"), 10);
-  const existing = leadFor(user, id);
+  const existing = await leadFor(user, id);
   if (!existing) return { error: "leadNotFound" as const };
 
   const fields: Record<string, unknown> = {};
@@ -232,15 +232,15 @@ export async function updateLeadAction(fd: FormData) {
   const postedSub = fd.has("sub_source_id")
     ? fd.get("sub_source_id")
     : String(existing.sub_source_id ?? "");
-  const subId = resolveSubSource(postedSub, finalSource, existing.sub_source_id);
+  const subId = await resolveSubSource(postedSub, finalSource, existing.sub_source_id);
   if (subId !== existing.sub_source_id) {
     fields.sub_source_id = subId;
     changes.sub_source_id = [existing.sub_source_id, subId];
   }
 
   if (Object.keys(fields).length > 0) {
-    updateLead(id, fields);
-    insertAuditLog({
+    await updateLead(id, fields);
+    await insertAuditLog({
       user_id: user.id,
       lead_id: id,
       entity: "lead",
@@ -271,11 +271,11 @@ export async function assignAssistantAction(
   const user = await requireUser();
   if (!can(user.role, "leads.assign")) return { error: "permissionDenied" };
 
-  const lead = leadFor(user, leadId);
+  const lead = await leadFor(user, leadId);
   if (!lead) return { error: "leadNotFound" };
 
   if (assistantId !== null) {
-    const person = findUserById(assistantId);
+    const person = await findUserById(assistantId);
     const eligible =
       person && person.active === 1 && (person.role === "assistant" || person.role === "admin");
     if (!eligible) return { error: "generic" };
@@ -283,8 +283,8 @@ export async function assignAssistantAction(
 
   if (lead.assistant_id === assistantId) return {};
 
-  updateLead(leadId, { assistant_id: assistantId });
-  insertAuditLog({
+  await updateLead(leadId, { assistant_id: assistantId });
+  await insertAuditLog({
     user_id: user.id,
     lead_id: leadId,
     entity: "lead",
@@ -306,18 +306,18 @@ export async function changeStatusAction(fd: FormData) {
   const status = cleanText(fd.get("status"), 30) as LeadStatus;
   if (!LEAD_STATUSES.includes(status)) return { error: "generic" as const };
 
-  const existing = leadFor(user, id);
+  const existing = await leadFor(user, id);
   if (!existing) return { error: "leadNotFound" as const };
 
   const oldStatus = existing.status;
-  updateLead(id, { status });
+  await updateLead(id, { status });
 
   // If status changed to won, also reset cycle_start
   if (status === "won" && oldStatus !== "won") {
-    updateLead(id, { cycle_start: todayISO() });
+    await updateLead(id, { cycle_start: todayISO() });
   }
 
-  insertAuditLog({
+  await insertAuditLog({
     user_id: user.id,
     lead_id: id,
     entity: "lead",
@@ -336,9 +336,9 @@ export async function archiveLeadAction(fd: FormData) {
   if (!can(user.role, "leads.edit")) return { error: "permissionDenied" as const };
 
   const id = parseInt(String(fd.get("id") ?? "0"), 10);
-  if (!leadFor(user, id)) return { error: "leadNotFound" as const };
-  archiveLead(id);
-  insertAuditLog({
+  if (!await leadFor(user, id)) return { error: "leadNotFound" as const };
+  await archiveLead(id);
+  await insertAuditLog({
     user_id: user.id,
     lead_id: id,
     entity: "lead",
@@ -356,11 +356,11 @@ export async function softDeleteLeadAction(fd: FormData) {
   if (!can(user.role, "leads.delete")) return { error: "permissionDenied" as const };
 
   const id = parseInt(String(fd.get("id") ?? "0"), 10);
-  const existing = leadFor(user, id);
+  const existing = await leadFor(user, id);
   if (!existing) return { error: "leadNotFound" as const };
 
-  softDeleteLead(id);
-  insertAuditLog({
+  await softDeleteLead(id);
+  await insertAuditLog({
     user_id: user.id,
     lead_id: id,
     entity: "lead",
@@ -376,7 +376,7 @@ export async function softDeleteLeadAction(fd: FormData) {
 export async function addContactLogAction(fd: FormData) {
   const user = await requireUser();
   const leadId = parseInt(String(fd.get("lead_id") ?? "0"), 10);
-  if (!leadFor(user, leadId)) return { error: "leadNotFound" as const };
+  if (!await leadFor(user, leadId)) return { error: "leadNotFound" as const };
   const channel = cleanText(fd.get("channel"), 20);
   const result = cleanText(fd.get("result"), 20);
   const note = cleanText(fd.get("note"), 1000);
@@ -388,7 +388,7 @@ export async function addContactLogAction(fd: FormData) {
   if (result && !CONTACT_RESULTS.includes(result as typeof CONTACT_RESULTS[number]))
     return { error: "generic" as const };
 
-  insertContactLog({
+  await insertContactLog({
     lead_id: leadId,
     user_id: user.id,
     channel,
@@ -396,7 +396,7 @@ export async function addContactLogAction(fd: FormData) {
     note,
     logged_at: loggedTime || undefined,
   });
-  insertAuditLog({
+  await insertAuditLog({
     user_id: user.id,
     lead_id: leadId,
     entity: "contact_log",
@@ -412,7 +412,7 @@ export async function addContactLogAction(fd: FormData) {
 export async function addStageEventAction(fd: FormData) {
   const user = await requireUser();
   const leadId = parseInt(String(fd.get("lead_id") ?? "0"), 10);
-  if (!leadFor(user, leadId)) return { error: "leadNotFound" as const };
+  if (!await leadFor(user, leadId)) return { error: "leadNotFound" as const };
   const stage = cleanText(fd.get("stage"), 20);
   const eventDate = cleanText(fd.get("event_date"), 10) || todayISO();
   const note = cleanText(fd.get("note"), 1000);
@@ -420,8 +420,8 @@ export async function addStageEventAction(fd: FormData) {
   if (!STAGE_TYPES.includes(stage as typeof STAGE_TYPES[number]))
     return { error: "generic" as const };
 
-  insertStageEvent({ lead_id: leadId, user_id: user.id, stage: stage as typeof STAGE_TYPES[number], event_date: eventDate, note });
-  insertAuditLog({
+  await insertStageEvent({ lead_id: leadId, user_id: user.id, stage: stage as typeof STAGE_TYPES[number], event_date: eventDate, note });
+  await insertAuditLog({
     user_id: user.id,
     lead_id: leadId,
     entity: "stage_event",
@@ -437,11 +437,11 @@ export async function addStageEventAction(fd: FormData) {
 export async function addConsultInviteAction(fd: FormData) {
   const user = await requireUser();
   const leadId = parseInt(String(fd.get("lead_id") ?? "0"), 10);
-  if (!leadFor(user, leadId)) return { error: "leadNotFound" as const };
+  if (!await leadFor(user, leadId)) return { error: "leadNotFound" as const };
   const scheduledAt = cleanText(fd.get("scheduled_at"), 20) || undefined;
 
-  insertConsultInvite({ lead_id: leadId, invited_by: user.id, scheduled_at: scheduledAt });
-  insertAuditLog({
+  await insertConsultInvite({ lead_id: leadId, invited_by: user.id, scheduled_at: scheduledAt });
+  await insertAuditLog({
     user_id: user.id,
     lead_id: leadId,
     entity: "consult_invite",
@@ -459,8 +459,8 @@ export async function updateAttendanceAction(fd: FormData) {
   const id = parseInt(String(fd.get("id") ?? "0"), 10);
   // The invite says which lead it belongs to; a posted lead_id could name a
   // lead of one's own while the invite id points at someone else's.
-  const invite = findConsultInviteById(id);
-  if (!invite || !leadFor(user, invite.lead_id)) return { error: "leadNotFound" as const };
+  const invite = await findConsultInviteById(id);
+  if (!invite || !await leadFor(user, invite.lead_id)) return { error: "leadNotFound" as const };
   const leadId = invite.lead_id;
   const attendance = cleanText(fd.get("attendance"), 20);
   const absentReason = cleanText(fd.get("absent_reason"), 100);
@@ -468,8 +468,8 @@ export async function updateAttendanceAction(fd: FormData) {
   if (!ATTENDANCE_VALUES.includes(attendance as typeof ATTENDANCE_VALUES[number]))
     return { error: "generic" as const };
 
-  updateConsultAttendance(id, attendance as typeof ATTENDANCE_VALUES[number], absentReason);
-  insertAuditLog({
+  await updateConsultAttendance(id, attendance as typeof ATTENDANCE_VALUES[number], absentReason);
+  await insertAuditLog({
     user_id: user.id,
     lead_id: leadId,
     entity: "consult_invite",
@@ -490,10 +490,10 @@ export async function registerDealAction(fd: FormData) {
   if (!can(user.role, "deals.create")) return { error: "permissionDenied" as const };
 
   const leadId = parseInt(String(fd.get("lead_id") ?? "0"), 10);
-  const existing = leadFor(user, leadId);
+  const existing = await leadFor(user, leadId);
   if (!existing) return { error: "leadNotFound" as const };
 
-  const defaults = getCommissionDefaults();
+  const defaults = await getCommissionDefaults();
   const quoteUsd = parseFloat(String(fd.get("quote_usd") ?? "")) || undefined;
   const fxRate = parseFloat(String(fd.get("fx_rate") ?? "")) || undefined;
 
@@ -551,22 +551,22 @@ export async function registerDealAction(fd: FormData) {
     note: cleanText(fd.get("note"), 1000),
   };
 
-  const dealId = insertDeal(deal);
+  const dealId = await insertDeal(deal);
 
   // Set lead status to won
-  updateLead(leadId, { status: "won" });
+  await updateLead(leadId, { status: "won" });
 
   // Season warning check
   let seasonWarning = "";
   const departDate = deal.depart_date;
   if (departDate) {
-    const peak = isPeakSeason(departDate);
+    const peak = await isPeakSeason(departDate);
     if (deal.program_type === "camp" && !peak) {
       seasonWarning = "off_peak_camp";
     }
   }
 
-  insertAuditLog({
+  await insertAuditLog({
     user_id: user.id,
     lead_id: leadId,
     entity: "deal",
@@ -585,12 +585,12 @@ export async function addLeadNoteAction(fd: FormData) {
   if (!can(user.role, "leads.edit")) return { error: "permissionDenied" as const };
 
   const leadId = parseInt(String(fd.get("lead_id") ?? "0"), 10);
-  if (!leadFor(user, leadId)) return { error: "leadNotFound" as const };
+  if (!await leadFor(user, leadId)) return { error: "leadNotFound" as const };
   const body = cleanText(fd.get("body"), 4000);
   if (!leadId || !body) return { error: "generic" as const };
 
-  const id = insertLeadNote(leadId, user.id, body);
-  insertAuditLog({
+  const id = await insertLeadNote(leadId, user.id, body);
+  await insertAuditLog({
     user_id: user.id,
     lead_id: leadId,
     entity: "lead_note",
@@ -606,17 +606,17 @@ export async function updateLeadNoteAction(fd: FormData) {
   const user = await requireUser();
   const id = parseInt(String(fd.get("id") ?? "0"), 10);
   const body = cleanText(fd.get("body"), 4000);
-  const existing = findLeadNoteById(id);
+  const existing = await findLeadNoteById(id);
   if (!existing || !body) return { error: "generic" as const };
-  if (!leadFor(user, existing.lead_id)) return { error: "permissionDenied" as const };
+  if (!await leadFor(user, existing.lead_id)) return { error: "permissionDenied" as const };
 
   // A note is the author's own words — only they or an admin may rewrite it.
   if (existing.user_id !== user.id && user.role !== "admin") {
     return { error: "permissionDenied" as const };
   }
 
-  updateLeadNote(id, body);
-  insertAuditLog({
+  await updateLeadNote(id, body);
+  await insertAuditLog({
     user_id: user.id,
     lead_id: existing.lead_id,
     entity: "lead_note",
@@ -631,16 +631,16 @@ export async function updateLeadNoteAction(fd: FormData) {
 export async function deleteLeadNoteAction(fd: FormData) {
   const user = await requireUser();
   const id = parseInt(String(fd.get("id") ?? "0"), 10);
-  const existing = findLeadNoteById(id);
+  const existing = await findLeadNoteById(id);
   if (!existing) return { error: "generic" as const };
-  if (!leadFor(user, existing.lead_id)) return { error: "permissionDenied" as const };
+  if (!await leadFor(user, existing.lead_id)) return { error: "permissionDenied" as const };
 
   if (existing.user_id !== user.id && user.role !== "admin") {
     return { error: "permissionDenied" as const };
   }
 
-  deleteLeadNote(id);
-  insertAuditLog({
+  await deleteLeadNote(id);
+  await insertAuditLog({
     user_id: user.id,
     lead_id: existing.lead_id,
     entity: "lead_note",

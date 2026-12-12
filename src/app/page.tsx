@@ -56,7 +56,7 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
 
   // One rule for the whole page, set by an admin in Settings: a role that
   // may see the dashboard sees all of it, assistant comparisons included.
-  const canSeeDashboard = dashboardRoles().includes(user.role);
+  const canSeeDashboard = (await dashboardRoles()).includes(user.role);
 
   if (!canSeeDashboard) {
     return (
@@ -69,10 +69,10 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
   }
 
   const range = resolveDashboardRange(await searchParams, todayISO());
-  const m = getDashboardTotals(range);
+  const m = await getDashboardTotals(range);
   const showAssistants = canSeeDashboard;
-  const newTable = showAssistants ? getAssistantFunnels("new", range) : [];
-  const allTable = showAssistants ? getAssistantFunnels("all", range) : [];
+  const newTable = showAssistants ? await getAssistantFunnels("new", range) : [];
+  const allTable = showAssistants ? await getAssistantFunnels("all", range) : [];
 
   const stepName = (k: keyof Funnel) => td(`step.${k as Step | "leads"}`);
 

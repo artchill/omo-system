@@ -18,19 +18,19 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
   const password = String(formData.get("password") ?? "");
   if (!email || !password || password.length > 200) return { error: "invalid" };
 
-  if (tooManyFailures(email)) return { error: "locked" };
+  if (await tooManyFailures(email)) return { error: "locked" };
 
-  const user = findUserByEmail(email);
+  const user = await findUserByEmail(email);
   dummyHash ??= hashPassword("not-a-real-password");
   const ok = await verifyPassword(password, user?.password_hash ?? (await dummyHash));
 
   if (!user || !user.active || !ok) {
-    recordFailure(email);
+    await recordFailure(email);
     return { error: "invalid" };
   }
 
-  clearFailures(email);
-  purgeExpired();
+  await clearFailures(email);
+  await purgeExpired();
   await createSession(user.id);
   redirect("/");
 }
@@ -62,7 +62,7 @@ export async function setupAdmin(
   const problem = checkNewUser(input);
   if (problem) return { error: problem };
 
-  const id = insertFirstAdmin({
+  const id = await insertFirstAdmin({
     email: input.email,
     name: input.name,
     passwordHash: await hashPassword(input.password),

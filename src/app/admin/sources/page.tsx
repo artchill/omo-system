@@ -20,12 +20,12 @@ export default async function SourcesPage() {
   // Inactive sources stay listed (greyed) so they can be switched back on;
   // a source's switched-off sub-sources are not, as they only survive to
   // keep old leads labelled.
-  const sources = listSourcesWithSubs(true).map((s) => ({
+  const sources = (await listSourcesWithSubs(true)).map((s) => ({
     ...s,
     subs: s.subs.filter((x) => x.active === 1),
   }));
-  const usage = sourceUsageCounts();
-  const subUsage = subSourceUsageCounts();
+  const usage = await sourceUsageCounts();
+  const subUsage = await subSourceUsageCounts();
 
   const grade = (g: string) =>
     g === "" ? (

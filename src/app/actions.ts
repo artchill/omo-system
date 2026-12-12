@@ -24,7 +24,7 @@ export async function setLocale(value: string): Promise<{ ok: boolean }> {
   });
 
   const user = await getCurrentUser();
-  if (user) updateUserLocale(user.id, value);
+  if (user) await updateUserLocale(user.id, value);
 
   revalidatePath("/", "layout");
   return { ok: true };

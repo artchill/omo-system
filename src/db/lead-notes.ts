@@ -1,5 +1,5 @@
 import "server-only";
-import { db } from "./index";
+import { execute, insertId, queryAll, queryOne } from "./index";
 
 /**
  * 諮詢筆記 — free text staff write by hand on a lead.
@@ -21,41 +21,42 @@ export type LeadNoteRow = {
 
 const now = () => new Date().toISOString();
 
-export function listLeadNotes(leadId: number): LeadNoteRow[] {
-  return db()
-    .prepare(
-      `SELECT n.*, u.name AS user_name
+export async function listLeadNotes(leadId: number): Promise<LeadNoteRow[]> {
+  return (await queryAll(
+    `SELECT n.*, u.name AS user_name
          FROM lead_notes n
          LEFT JOIN users u ON u.id = n.user_id
         WHERE n.lead_id = ?
         ORDER BY n.created_at DESC`,
-    )
-    .all(leadId) as unknown as LeadNoteRow[];
+    leadId,
+  )) as LeadNoteRow[];
 }
 
-export function insertLeadNote(leadId: number, userId: number, body: string): number {
+export async function insertLeadNote(
+  leadId: number,
+  userId: number,
+  body: string,
+): Promise<number> {
   const t = now();
-  const r = db()
-    .prepare(
-      `INSERT INTO lead_notes (lead_id, user_id, body, created_at, updated_at)
+  return insertId(
+    `INSERT INTO lead_notes (lead_id, user_id, body, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?)`,
-    )
-    .run(leadId, userId, body, t, t);
-  return Number(r.lastInsertRowid);
+    leadId,
+    userId,
+    body,
+    t,
+    t,
+  );
 }
 
-export function updateLeadNote(id: number, body: string) {
-  db()
-    .prepare("UPDATE lead_notes SET body = ?, updated_at = ? WHERE id = ?")
-    .run(body, now(), id);
+export async function updateLeadNote(id: number, body: string) {
+  await execute("UPDATE lead_notes SET body = ?, updated_at = ? WHERE id = ?", body, now(), id);
 }
 
-export function deleteLeadNote(id: number) {
-  db().prepare("DELETE FROM lead_notes WHERE id = ?").run(id);
+export async function deleteLeadNote(id: number) {
+  await execute("DELETE FROM lead_notes WHERE id = ?", id);
 }
 
-export function findLeadNoteById(id: number): LeadNoteRow | undefined {
-  return db().prepare("SELECT * FROM lead_notes WHERE id = ?").get(id) as
-    | LeadNoteRow
-    | undefined;
+export async function findLeadNoteById(id: number): Promise<LeadNoteRow | undefined> {
+  return (await queryOne("SELECT * FROM lead_notes WHERE id = ?", id)) as LeadNoteRow | undefined;
 }

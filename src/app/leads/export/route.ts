@@ -56,7 +56,7 @@ export async function GET(request: Request) {
 
   let rows: ExportRow[] = [];
   if (!template) {
-    const { rows: leads } = listLeads({
+    const { rows: leads } = await listLeads({
       ...buildLeadFilter(params),
       ...(ownOnly ? { assistantId: user.id } : {}),
       limit: EXPORT_LIMIT,

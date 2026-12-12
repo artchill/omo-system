@@ -1,5 +1,5 @@
 import "server-only";
-import { db } from "./index";
+import { queryAll } from "./index";
 
 /**
  * 狀態紀錄 — one continuous record of everything that happened to a lead.
@@ -13,13 +13,7 @@ import { db } from "./index";
  * contact log added anywhere, or a stage changed from the top of the page,
  * shows up here without anything extra being written.
  */
-export type TimelineKind =
-  | "status"
-  | "stage"
-  | "contact"
-  | "invite"
-  | "deal"
-  | "edit";
+export type TimelineKind = "status" | "stage" | "contact" | "invite" | "deal" | "edit";
 
 export type TimelineEntry = {
   /** Unique across sources — the kind plus the source row's id. */
@@ -41,18 +35,16 @@ export type TimelineEntry = {
 type Row = Record<string, unknown>;
 const str = (v: unknown) => (v == null ? "" : String(v));
 
-export function listLeadTimeline(leadId: number): TimelineEntry[] {
-  const d = db();
+export async function listLeadTimeline(leadId: number): Promise<TimelineEntry[]> {
   const entries: TimelineEntry[] = [];
 
   // 聯繫紀錄
-  for (const r of d
-    .prepare(
-      `SELECT c.id, c.channel, c.result, c.note, c.logged_at, u.name AS user_name
+  for (const r of (await queryAll(
+    `SELECT c.id, c.channel, c.result, c.note, c.logged_at, u.name AS user_name
          FROM contact_logs c LEFT JOIN users u ON u.id = c.user_id
         WHERE c.lead_id = ?`,
-    )
-    .all(leadId) as Row[]) {
+    leadId,
+  )) as Row[]) {
     entries.push({
       key: `contact-${r.id}`,
       kind: "contact",
@@ -66,13 +58,12 @@ export function listLeadTimeline(leadId: number): TimelineEntry[] {
   }
 
   // 階段紀錄
-  for (const r of d
-    .prepare(
-      `SELECT s.id, s.stage, s.event_date, s.note, u.name AS user_name
+  for (const r of (await queryAll(
+    `SELECT s.id, s.stage, s.event_date, s.note, u.name AS user_name
          FROM stage_events s LEFT JOIN users u ON u.id = s.user_id
         WHERE s.lead_id = ?`,
-    )
-    .all(leadId) as Row[]) {
+    leadId,
+  )) as Row[]) {
     entries.push({
       key: `stage-${r.id}`,
       kind: "stage",
@@ -86,14 +77,13 @@ export function listLeadTimeline(leadId: number): TimelineEntry[] {
   }
 
   // 諮詢邀約
-  for (const r of d
-    .prepare(
-      `SELECT i.id, i.invited_at, i.scheduled_at, i.attendance, i.absent_reason,
+  for (const r of (await queryAll(
+    `SELECT i.id, i.invited_at, i.scheduled_at, i.attendance, i.absent_reason,
               u.name AS user_name
          FROM consult_invites i LEFT JOIN users u ON u.id = i.invited_by
         WHERE i.lead_id = ?`,
-    )
-    .all(leadId) as Row[]) {
+    leadId,
+  )) as Row[]) {
     entries.push({
       key: `invite-${r.id}`,
       kind: "invite",
@@ -107,12 +97,11 @@ export function listLeadTimeline(leadId: number): TimelineEntry[] {
   }
 
   // 成交紀錄
-  for (const r of d
-    .prepare(
-      `SELECT id, deal_date, amount_twd, program_type, note, created_at
+  for (const r of (await queryAll(
+    `SELECT id, deal_date, amount_twd, program_type, note, created_at
          FROM deals WHERE lead_id = ?`,
-    )
-    .all(leadId) as Row[]) {
+    leadId,
+  )) as Row[]) {
     entries.push({
       key: `deal-${r.id}`,
       kind: "deal",
@@ -126,13 +115,12 @@ export function listLeadTimeline(leadId: number): TimelineEntry[] {
   }
 
   // 狀態變更與資料異動, from the audit trail that already records them
-  for (const r of d
-    .prepare(
-      `SELECT a.id, a.action, a.changes, a.at, u.name AS user_name
+  for (const r of (await queryAll(
+    `SELECT a.id, a.action, a.changes, a.at, u.name AS user_name
          FROM audit_log a LEFT JOIN users u ON u.id = a.user_id
         WHERE a.lead_id = ? AND a.entity = 'lead'`,
-    )
-    .all(leadId) as Row[]) {
+    leadId,
+  )) as Row[]) {
     const action = str(r.action);
     if (action === "status_change") {
       let from = "";

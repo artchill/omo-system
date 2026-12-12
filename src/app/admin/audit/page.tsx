@@ -51,7 +51,7 @@ export default async function AuditLogPage(props: {
   const page = Math.max(1, parseInt(String(sp.page ?? "1"), 10));
   const offset = (page - 1) * PAGE_SIZE;
 
-  const { rows, total } = listAuditLogs({
+  const { rows, total } = await listAuditLogs({
     entity,
     limit: PAGE_SIZE,
     offset,

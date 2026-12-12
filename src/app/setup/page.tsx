@@ -7,7 +7,7 @@ import { setupAdmin } from "../login/actions";
 
 // Only reachable while the system has no users yet.
 export default async function SetupPage() {
-  if (countUsers() > 0) redirect("/login");
+  if (await countUsers() > 0) redirect("/login");
 
   const t = await getTranslations("Auth");
   return (

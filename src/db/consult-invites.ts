@@ -1,5 +1,5 @@
 import "server-only";
-import { db } from "./index";
+import { execute, insertId, queryAll, queryOne } from "./index";
 import type { Attendance } from "@/domain/enums";
 
 export type ConsultInviteRow = {
@@ -13,51 +13,49 @@ export type ConsultInviteRow = {
   inviter_name?: string;
 };
 
-export function listConsultInvites(leadId: number): ConsultInviteRow[] {
-  return db()
-    .prepare(
-      `SELECT ci.*, u.name AS inviter_name
+export async function listConsultInvites(leadId: number): Promise<ConsultInviteRow[]> {
+  return (await queryAll(
+    `SELECT ci.*, u.name AS inviter_name
        FROM consult_invites ci
        LEFT JOIN users u ON u.id = ci.invited_by
        WHERE ci.lead_id = ?
        ORDER BY ci.invited_at DESC`,
-    )
-    .all(leadId) as unknown as ConsultInviteRow[];
+    leadId,
+  )) as ConsultInviteRow[];
 }
 
-export function insertConsultInvite(inv: {
+export async function insertConsultInvite(inv: {
   lead_id: number;
   invited_by: number;
   scheduled_at?: string;
-}): number {
-  const r = db()
-    .prepare(
-      `INSERT INTO consult_invites (lead_id, invited_by, invited_at, scheduled_at)
+}): Promise<number> {
+  return insertId(
+    `INSERT INTO consult_invites (lead_id, invited_by, invited_at, scheduled_at)
        VALUES (?, ?, ?, ?)`,
-    )
-    .run(
-      inv.lead_id,
-      inv.invited_by,
-      new Date().toISOString(),
-      inv.scheduled_at ?? null,
-    );
-  return Number(r.lastInsertRowid);
+    inv.lead_id,
+    inv.invited_by,
+    new Date().toISOString(),
+    inv.scheduled_at ?? null,
+  );
 }
 
-export function updateConsultAttendance(
+export async function updateConsultAttendance(
   id: number,
   attendance: Attendance,
   absentReason: string,
 ) {
-  db()
-    .prepare(
-      "UPDATE consult_invites SET attendance = ?, absent_reason = ? WHERE id = ?",
-    )
-    .run(attendance, absentReason, id);
+  await execute(
+    "UPDATE consult_invites SET attendance = ?, absent_reason = ? WHERE id = ?",
+    attendance,
+    absentReason,
+    id,
+  );
 }
 
-export function findConsultInviteById(id: number): { id: number; lead_id: number } | undefined {
-  return db().prepare("SELECT id, lead_id FROM consult_invites WHERE id = ?").get(id) as
+export async function findConsultInviteById(
+  id: number,
+): Promise<{ id: number; lead_id: number } | undefined> {
+  return (await queryOne("SELECT id, lead_id FROM consult_invites WHERE id = ?", id)) as
     | { id: number; lead_id: number }
     | undefined;
 }

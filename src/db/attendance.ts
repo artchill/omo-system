@@ -1,5 +1,5 @@
 import "server-only";
-import { db } from "./index";
+import { execute, insertId, queryAll, queryOne } from "./index";
 
 export type AttendanceRow = {
   id: number;
@@ -15,13 +15,13 @@ export type AttendanceRow = {
 const now = () => new Date().toISOString();
 
 /** List attendance records, optionally filtered by user and/or date range. */
-export function listAttendance(opts: {
+export async function listAttendance(opts: {
   userId?: number;
   from?: string;
   to?: string;
   limit?: number;
   offset?: number;
-}): { rows: AttendanceRow[]; total: number } {
+}): Promise<{ rows: AttendanceRow[]; total: number }> {
   const where: string[] = [];
   const params: (string | number | null)[] = [];
   if (opts.userId) {
@@ -40,59 +40,62 @@ export function listAttendance(opts: {
 
   const total = Number(
     (
-      db()
-        .prepare(`SELECT COUNT(*) AS n FROM attendance a ${whereClause}`)
-        .get(...params) as { n: number }
+      (await queryOne(
+        `SELECT COUNT(*)::integer AS n FROM attendance a ${whereClause}`,
+        ...params,
+      )) as { n: number }
     ).n,
   );
 
   const limit = opts.limit ?? 50;
   const offset = opts.offset ?? 0;
 
-  const rows = db()
-    .prepare(
-      `SELECT a.*, u.name AS user_name
+  const rows = (await queryAll(
+    `SELECT a.*, u.name AS user_name
        FROM attendance a
        LEFT JOIN users u ON u.id = a.user_id
        ${whereClause}
        ORDER BY a.date DESC, a.check_in DESC
        LIMIT ? OFFSET ?`,
-    )
-    .all(...params, limit, offset) as unknown as AttendanceRow[];
+    ...params,
+    limit,
+    offset,
+  )) as AttendanceRow[];
 
   return { rows, total };
 }
 
 /** Find today's attendance record for a user. */
-export function findTodayAttendance(
+export async function findTodayAttendance(
   userId: number,
   date: string,
-): AttendanceRow | undefined {
-  return db()
-    .prepare("SELECT * FROM attendance WHERE user_id = ? AND date = ?")
-    .get(userId, date) as AttendanceRow | undefined;
+): Promise<AttendanceRow | undefined> {
+  return (await queryOne(
+    "SELECT * FROM attendance WHERE user_id = ? AND date = ?",
+    userId,
+    date,
+  )) as AttendanceRow | undefined;
 }
 
 /** Clock in: create a new attendance record. */
-export function clockIn(userId: number, date: string): number {
+export async function clockIn(userId: number, date: string): Promise<number> {
   const t = now();
-  const r = db()
-    .prepare(
-      `INSERT INTO attendance (user_id, date, check_in, created_at)
+  return insertId(
+    `INSERT INTO attendance (user_id, date, check_in, created_at)
        VALUES (?, ?, ?, ?)`,
-    )
-    .run(userId, date, t, t);
-  return Number(r.lastInsertRowid);
+    userId,
+    date,
+    t,
+    t,
+  );
 }
 
 /** Clock out: set check_out on existing record. */
-export function clockOut(id: number) {
-  db()
-    .prepare("UPDATE attendance SET check_out = ? WHERE id = ?")
-    .run(now(), id);
+export async function clockOut(id: number) {
+  await execute("UPDATE attendance SET check_out = ? WHERE id = ?", now(), id);
 }
 
 /** Update attendance note. */
-export function updateAttendanceNote(id: number, note: string) {
-  db().prepare("UPDATE attendance SET note = ? WHERE id = ?").run(note, id);
+export async function updateAttendanceNote(id: number, note: string) {
+  await execute("UPDATE attendance SET note = ? WHERE id = ?", note, id);
 }

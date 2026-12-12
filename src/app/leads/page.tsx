@@ -70,7 +70,7 @@ export default async function LeadsPage({
     offset: (qPage - 1) * pageSize,
   };
 
-  const { rows, total } = listLeads(filter);
+  const { rows, total } = await listLeads(filter);
 
   const [t, tc, ts, tAg, tNeed, tSt, tErr, tCh, tCr, tCl, tStage, locale] = await Promise.all([
     getTranslations("Leads"),
@@ -87,15 +87,15 @@ export default async function LeadsPage({
     getLocale(),
   ]);
 
-  const sources = listSources(false).map((s) => ({
+  const sources = (await listSources(false)).map((s) => ({
     value: String(s.id),
     label: s.name,
   }));
   // Every active sub-source, tagged with its source, for the pickers.
-  const subSources = listSourcesWithSubs(false).flatMap((s) =>
+  const subSources = (await listSourcesWithSubs(false)).flatMap((s) =>
     s.subs.map((x) => ({ value: String(x.id), label: x.name, sourceId: String(s.id) })),
   );
-  const allUsers = listUsers();
+  const allUsers = await listUsers();
   const assistants = allUsers
     .filter((u) => u.active && (u.role === "assistant" || u.role === "admin"))
     .map((u) => ({ value: String(u.id), label: u.name }));

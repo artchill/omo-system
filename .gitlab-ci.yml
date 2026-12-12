@@ -3,6 +3,22 @@ workflow:
     - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/ && $CI_COMMIT_REF_PROTECTED == "true"'
 stages: [build, publish, deploy]
 
+postgres-test:
+  stage: build
+  image: node:22-bookworm
+  services:
+    - name: postgres:17-bookworm
+      alias: postgres
+  variables:
+    PGHOST: postgres
+    PGDATABASE: omo_test
+    PGUSER: postgres
+    POSTGRES_DB: omo_test
+    POSTGRES_HOST_AUTH_METHOD: trust
+  script:
+    - npm ci --no-audit --no-fund
+    - npm run test:postgres
+
 build:
   stage: build
   image: docker:27-cli
@@ -14,7 +30,7 @@ build:
     - test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$CI_COMMIT_SHA"
     - printf '%s' "$CI_REGISTRY_PASSWORD" | docker login --username "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
     - docker build --pull -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_TAG" .
-    - docker run --rm "$CI_REGISTRY_IMAGE:$CI_COMMIT_TAG" node -e "require('better-sqlite3')(':memory:').prepare('select 1').get()"
+    - docker run --rm "$CI_REGISTRY_IMAGE:$CI_COMMIT_TAG" node -e "require('pg');require('fs').accessSync('migrations/001-initial.sql')"
     - docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_TAG"
     - docker inspect --format '{{index .RepoDigests 0}}' "$CI_REGISTRY_IMAGE:$CI_COMMIT_TAG" > image.txt
   artifacts:

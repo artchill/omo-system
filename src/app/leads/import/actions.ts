@@ -57,12 +57,12 @@ export type ReportRow = {
  * Every source's sub-sources by lower-cased name, switched-off ones included
  * so a name is reused rather than duplicated. Also carries source names.
  */
-function subSourceIndex() {
+async function subSourceIndex() {
   const index = new Map<number, Map<string, number>>() as Map<number, Map<string, number>> & {
     names: Map<number, string>;
   };
   index.names = new Map();
-  for (const s of listSourcesWithSubs(true)) {
+  for (const s of await listSourcesWithSubs(true)) {
     index.names.set(s.id, s.name);
     index.set(s.id, new Map(s.subs.map((x) => [x.name.toLowerCase(), x.id])));
   }
@@ -79,8 +79,8 @@ async function analyse(
   const parsed = await parseLeadWorkbook(await file.arrayBuffer(), {
     // Inactive sources too: a deactivated source still owns its name, and the
     // import must reuse it rather than try to create a second one.
-    sources: listSources(true).map((s) => ({ id: s.id, name: s.name })),
-    members: listUsers()
+    sources: (await listSources(true)).map((s) => ({ id: s.id, name: s.name })),
+    members: (await listUsers())
       .filter((u) => u.active === 1)
       .map((u) => ({ id: u.id, name: u.name, role: u.role })),
   }, options.sheet);
@@ -100,7 +100,7 @@ async function analyse(
     if (options.checkExisting) {
       const { lead } = row;
       if (lead.phone || lead.email || lead.line_id) {
-        const existing = findDuplicates(lead.email, lead.phone, lead.line_id);
+        const existing = await findDuplicates(lead.email, lead.phone, lead.line_id);
         if (existing.length > 0) {
           issues.push({
             level: "warning",
@@ -128,7 +128,7 @@ async function analyse(
   // Sub-sources are matched within the row's own source, so "其他" under one
   // source never counts as "其他" under another. One the source lacks is
   // created on import, like a missing source — listed here first.
-  const known = subSourceIndex();
+  const known = await subSourceIndex();
   const newSubs = new Map<string, string>(); // key → "Source / Sub"
   for (const { lead } of keep) {
     if (!lead.sub_source_name) continue;
@@ -185,7 +185,7 @@ export async function runImportAction(formData: FormData): Promise<ImportReport>
   if (!report.ok || !keep) return report;
   if (keep.length > IMPORT_ROW_LIMIT) return { ok: false, fatal: "tooManyRows" };
 
-  const imported = inTransaction(() => {
+  const imported = await inTransaction(async () => {
     // Sources first, so every lead can point at one. Only names used by a row
     // that is actually being imported are created — a skipped row must not
     // leave a source behind.
@@ -193,9 +193,9 @@ export async function runImportAction(formData: FormData): Promise<ImportReport>
     for (const row of keep) {
       const name = row.lead.new_source;
       if (!name || created.has(name.toLowerCase())) continue;
-      const id = insertSource(name, "");
+      const id = await insertSource(name, "");
       created.set(name.toLowerCase(), id);
-      insertAuditLog({
+      await insertAuditLog({
         user_id: user.id,
         entity: "source",
         action: "create",
@@ -204,16 +204,16 @@ export async function runImportAction(formData: FormData): Promise<ImportReport>
     }
 
     // Then sub-sources, under the source each row ends up with.
-    const subs = subSourceIndex();
-    const subId = (sourceId: number | undefined, name: string | undefined) => {
+    const subs = await subSourceIndex();
+    const subId = async (sourceId: number | undefined, name: string | undefined) => {
       if (!sourceId || !name) return undefined;
       const bySource = subs.get(sourceId) ?? new Map<string, number>();
       const found = bySource.get(name.toLowerCase());
       if (found) return found;
-      const id = insertSubSource(sourceId, name);
+      const id = await insertSubSource(sourceId, name);
       bySource.set(name.toLowerCase(), id);
       subs.set(sourceId, bySource);
-      insertAuditLog({
+      await insertAuditLog({
         user_id: user.id,
         entity: "source",
         action: "update",
@@ -226,14 +226,14 @@ export async function runImportAction(formData: FormData): Promise<ImportReport>
     for (const { lead: { new_source, sub_source_name, ...lead }, rowNumber } of keep) {
       const row = { lead, rowNumber };
       const sourceId = new_source ? created.get(new_source.toLowerCase()) : row.lead.source_id;
-      const id = insertLead({
+      const id = await insertLead({
         ...row.lead,
         source_id: sourceId,
-        sub_source_id: subId(sourceId, sub_source_name),
+        sub_source_id: await subId(sourceId, sub_source_name),
         // Every lead needs a date; a file without one means "arrived today".
         entry_date: row.lead.entry_date || todayISO(),
       });
-      insertAuditLog({
+      await insertAuditLog({
         user_id: user.id,
         lead_id: id,
         entity: "lead",

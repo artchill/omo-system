@@ -1,5 +1,5 @@
 import "server-only";
-import { db } from "./index";
+import { queryAll, queryOne } from "./index";
 
 /**
  * Dashboard numbers.
@@ -58,11 +58,11 @@ export type DateRange = { from: string; to: string };
  * same to anything the server stamped before 08:00.
  */
 const day = (col: string) =>
-  `(CASE WHEN ${col} LIKE '%Z' OR substr(${col}, -6, 1) IN ('+', '-')
-         THEN date(${col}, '+8 hours')
+  `(CASE WHEN ${col} LIKE '%Z' OR left(right(${col}, 6), 1) IN ('+', '-')
+         THEN to_char(${col}::timestamptz AT TIME ZONE 'Asia/Taipei', 'YYYY-MM-DD')
          ELSE substr(${col}, 1, 10) END)`;
 
-const IN_RANGE = (expr: string) => `${expr} BETWEEN @from AND @to`;
+const IN_RANGE = (expr: string) => `${expr} BETWEEN $1 AND $2`;
 
 /**
  * Per-lead flags for one way of counting. One row per lead in scope, with a
@@ -75,20 +75,20 @@ function perLeadSql(mode: "all" | "new"): string {
       L AS (
         SELECT id, assistant_id, entry_date FROM leads WHERE deleted_at IS NULL
       ),
-      contact  AS (SELECT DISTINCT lead_id FROM contact_logs WHERE 1 ${when(day("logged_at"))}),
+      contact  AS (SELECT DISTINCT lead_id FROM contact_logs WHERE true ${when(day("logged_at"))}),
       valid    AS (SELECT DISTINCT lead_id FROM stage_events WHERE stage = 'valid'   ${when("event_date")}),
       consult  AS (SELECT DISTINCT lead_id FROM stage_events WHERE stage = 'consult' ${when("event_date")}),
-      booked   AS (SELECT DISTINCT lead_id FROM consult_invites WHERE 1 ${when(day("invited_at"))}),
+      booked   AS (SELECT DISTINCT lead_id FROM consult_invites WHERE true ${when(day("invited_at"))}),
       attended AS (SELECT DISTINCT lead_id FROM consult_invites
                     WHERE attendance = 'attended' ${when(day("invited_at"))}),
       -- A lead that missed one booking and came to another attended.
       absent   AS (SELECT DISTINCT lead_id FROM consult_invites
                     WHERE attendance = 'absent' ${when(day("invited_at"))}
                       AND lead_id NOT IN (SELECT lead_id FROM attended)),
-      dealt    AS (SELECT lead_id, COUNT(*) AS n,
+      dealt    AS (SELECT lead_id, COUNT(*)::integer AS n,
                           COALESCE(SUM(amount_twd), 0) AS amount,
                           COALESCE(SUM(net_twd), 0)    AS net
-                     FROM deals WHERE 1 ${when("deal_date")}
+                     FROM deals WHERE true ${when("deal_date")}
                     GROUP BY lead_id),
       scope AS (
         ${
@@ -105,12 +105,12 @@ function perLeadSql(mode: "all" | "new"): string {
     SELECT
       L.id,
       L.assistant_id,
-      (L.id IN (SELECT lead_id FROM contact))  AS processed,
-      (L.id IN (SELECT lead_id FROM valid))    AS valid,
-      (L.id IN (SELECT lead_id FROM booked))   AS booked,
-      (L.id IN (SELECT lead_id FROM attended)) AS attended,
-      (L.id IN (SELECT lead_id FROM absent))   AS absent,
-      (L.id IN (SELECT lead_id FROM consult))  AS consulted,
+      (L.id IN (SELECT lead_id FROM contact))::integer  AS processed,
+      (L.id IN (SELECT lead_id FROM valid))::integer    AS valid,
+      (L.id IN (SELECT lead_id FROM booked))::integer   AS booked,
+      (L.id IN (SELECT lead_id FROM attended))::integer AS attended,
+      (L.id IN (SELECT lead_id FROM absent))::integer   AS absent,
+      (L.id IN (SELECT lead_id FROM consult))::integer  AS consulted,
       COALESCE(dealt.n, 0)      AS deals,
       COALESCE(dealt.amount, 0) AS amount,
       COALESCE(dealt.net, 0)    AS net
@@ -159,20 +159,20 @@ function add(f: Funnel, r: PerLead) {
   f.netTwd += r.net;
 }
 
-function perLead(mode: "all" | "new", range: DateRange): PerLead[] {
-  return db().prepare(perLeadSql(mode)).all(range) as PerLead[];
+async function perLead(mode: "all" | "new", range: DateRange): Promise<PerLead[]> {
+  return (await queryAll(perLeadSql(mode), range.from, range.to)) as PerLead[];
 }
 
 /** The whole team's funnel for the period, plus how many leads came in. */
-export function getDashboardTotals(range: DateRange): Funnel & { entered: number } {
+export async function getDashboardTotals(range: DateRange): Promise<Funnel & { entered: number }> {
   const total = empty();
-  for (const r of perLead("all", range)) add(total, r);
+  for (const r of await perLead("all", range)) add(total, r);
   const entered = (
-    db()
-      .prepare(
-        `SELECT COUNT(*) AS n FROM leads WHERE deleted_at IS NULL AND ${IN_RANGE("entry_date")}`,
-      )
-      .get(range) as { n: number }
+    (await queryOne(
+      `SELECT COUNT(*)::integer AS n FROM leads WHERE deleted_at IS NULL AND ${IN_RANGE("entry_date")}`,
+      range.from,
+      range.to,
+    )) as { n: number }
   ).n;
   return { ...total, entered };
 }
@@ -183,10 +183,16 @@ export function getDashboardTotals(range: DateRange): Funnel & { entered: number
  * admin assigned as assistant) appears when they have some, and leads with
  * no assistant are grouped in a row of their own, last.
  */
-export function getAssistantFunnels(mode: "all" | "new", range: DateRange): AssistantFunnel[] {
-  const people = db()
-    .prepare("SELECT id, name, role, active FROM users ORDER BY name")
-    .all() as { id: number; name: string; role: string; active: number }[];
+export async function getAssistantFunnels(
+  mode: "all" | "new",
+  range: DateRange,
+): Promise<AssistantFunnel[]> {
+  const people = (await queryAll("SELECT id, name, role, active FROM users ORDER BY name")) as {
+    id: number;
+    name: string;
+    role: string;
+    active: number;
+  }[];
 
   const byUser = new Map<number | null, AssistantFunnel>();
   for (const p of people) {
@@ -194,7 +200,7 @@ export function getAssistantFunnels(mode: "all" | "new", range: DateRange): Assi
       byUser.set(p.id, { userId: p.id, name: p.name, ...empty() });
     }
   }
-  for (const r of perLead(mode, range)) {
+  for (const r of await perLead(mode, range)) {
     const key = r.assistant_id;
     let row = byUser.get(key);
     if (!row) {

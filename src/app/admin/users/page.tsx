@@ -74,7 +74,7 @@ export default async function UsersPage({
     typeof ok === "string" && (OK_CODES as readonly string[]).includes(ok)
       ? (ok as OkCode)
       : null;
-  const users = listUsers();
+  const users = await listUsers();
 
   const roleOptions = ROLES.map((r) => ({ value: r, label: tr(r) }));
   const employmentOptions = EMPLOYMENT_TYPES.map((v) => ({

@@ -1,5 +1,5 @@
 import "server-only";
-import { db } from "./index";
+import { execute, insertId, queryAll, queryOne } from "./index";
 import type { LeadStatus } from "@/domain/lead-status";
 
 export type LeadRow = {
@@ -56,9 +56,13 @@ export type LeadListRow = LeadRow & {
 
 const now = () => new Date().toISOString();
 
-export function countLeads(): number {
+export async function countLeads(): Promise<number> {
   return Number(
-    (db().prepare("SELECT COUNT(*) AS n FROM leads WHERE archived_at IS NULL AND deleted_at IS NULL").get() as { n: number } | undefined)?.n ?? 0,
+    (
+      (await queryOne(
+        "SELECT COUNT(*)::integer AS n FROM leads WHERE archived_at IS NULL AND deleted_at IS NULL",
+      )) as { n: number } | undefined
+    )?.n ?? 0,
   );
 }
 
@@ -78,10 +82,10 @@ export type LeadListFilter = {
   offset?: number;
 };
 
-export function listLeads(filter: LeadListFilter = {}): {
+export async function listLeads(filter: LeadListFilter = {}): Promise<{
   rows: LeadListRow[];
   total: number;
-} {
+}> {
   const where: string[] = ["l.archived_at IS NULL", "l.deleted_at IS NULL"];
   const params: (string | number | null)[] = [];
 
@@ -124,7 +128,7 @@ export function listLeads(filter: LeadListFilter = {}): {
   }
   if (filter.search) {
     where.push(
-      "(l.name LIKE ? OR l.phone LIKE ? OR l.email LIKE ? OR l.line_id LIKE ? OR l.lead_note LIKE ?)",
+      "(l.name ILIKE ? OR l.phone ILIKE ? OR l.email ILIKE ? OR l.line_id ILIKE ? OR l.lead_note ILIKE ?)",
     );
     const q = `%${filter.search}%`;
     params.push(q, q, q, q, q);
@@ -132,22 +136,22 @@ export function listLeads(filter: LeadListFilter = {}): {
 
   const whereClause = where.join(" AND ");
 
-  const countRow = db()
-    .prepare(`SELECT COUNT(*) AS n FROM leads l WHERE ${whereClause}`)
-    .get(...params) as { n: number };
+  const countRow = (await queryOne(
+    `SELECT COUNT(*)::integer AS n FROM leads l WHERE ${whereClause}`,
+    ...params,
+  )) as { n: number };
   const total = Number(countRow.n);
 
   const limit = filter.limit ?? 50;
   const offset = filter.offset ?? 0;
 
-  const rows = db()
-    .prepare(
-      `SELECT l.*,
+  const rows = (await queryAll(
+    `SELECT l.*,
               s.name AS source_name,
               ss.name AS sub_source_name,
               ua.name AS assistant_name,
               us.name AS sales_name,
-              (SELECT COUNT(*) FROM contact_logs cl WHERE cl.lead_id = l.id) AS contact_count,
+              (SELECT COUNT(*)::integer FROM contact_logs cl WHERE cl.lead_id = l.id) AS contact_count,
               (SELECT se.stage FROM stage_events se WHERE se.lead_id = l.id ORDER BY se.event_date DESC LIMIT 1) AS latest_stage,
               lc.logged_at AS latest_contact_at,
               lc.channel   AS latest_contact_channel,
@@ -167,21 +171,22 @@ export function listLeads(filter: LeadListFilter = {}): {
        WHERE ${whereClause}
        ORDER BY l.updated_at DESC
        LIMIT ? OFFSET ?`,
-    )
-    .all(...params, limit, offset) as unknown as LeadListRow[];
+    ...params,
+    limit,
+    offset,
+  )) as LeadListRow[];
 
   return { rows, total };
 }
 
-export function findLeadById(id: number): LeadListRow | undefined {
-  return db()
-    .prepare(
-      `SELECT l.*,
+export async function findLeadById(id: number): Promise<LeadListRow | undefined> {
+  return (await queryOne(
+    `SELECT l.*,
               s.name AS source_name,
               ss.name AS sub_source_name,
               ua.name AS assistant_name,
               us.name AS sales_name,
-              (SELECT COUNT(*) FROM contact_logs cl WHERE cl.lead_id = l.id) AS contact_count,
+              (SELECT COUNT(*)::integer FROM contact_logs cl WHERE cl.lead_id = l.id) AS contact_count,
               (SELECT se.stage FROM stage_events se WHERE se.lead_id = l.id ORDER BY se.event_date DESC LIMIT 1) AS latest_stage,
               lc.logged_at AS latest_contact_at,
               lc.channel   AS latest_contact_channel,
@@ -199,8 +204,8 @@ export function findLeadById(id: number): LeadListRow | undefined {
                            ORDER BY c2.logged_at DESC, c2.id DESC LIMIT 1)
        LEFT JOIN users ulc ON ulc.id = lc.user_id
        WHERE l.id = ?`,
-    )
-    .get(id) as LeadListRow | undefined;
+    id,
+  )) as LeadListRow | undefined;
 }
 
 export type NewLead = {
@@ -225,11 +230,10 @@ export type NewLead = {
   entry_time?: string;
 };
 
-export function insertLead(l: NewLead): number {
+export async function insertLead(l: NewLead): Promise<number> {
   const t = now();
-  const r = db()
-    .prepare(
-      `INSERT INTO leads (
+  return insertId(
+    `INSERT INTO leads (
         entry_date, cycle_start, source_id, sub_source_id,
         assistant_id, sales_id, status,
         name, phone, email, line_id,
@@ -238,40 +242,35 @@ export function insertLead(l: NewLead): number {
         lead_note, season, entry_time, assistant_assigned_at,
         created_at, updated_at
       ) VALUES (?, ?, ?, ?, ?, ?, 'pending_contact', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .run(
-      l.entry_date,
-      l.entry_date, // cycle_start = entry_date initially
-      l.source_id ?? null,
-      l.sub_source_id ?? null,
-      l.assistant_id ?? null,
-      l.sales_id ?? null,
-      l.name,
-      l.phone ?? "",
-      l.email ?? "",
-      l.line_id ?? "",
-      l.age_group ?? "",
-      l.need ?? "",
-      l.student_type ?? "",
-      l.note ?? "",
-      l.expected_depart ?? null,
-      l.expected_weeks ?? null,
-      l.next_contact ?? null,
-      l.lead_note ?? "",
-      l.season ?? "",
-      l.entry_time ?? "",
-      l.assistant_id ? t : null,
-      t,
-      t,
-    );
-  return Number(r.lastInsertRowid);
+    l.entry_date,
+    l.entry_date, // cycle_start = entry_date initially
+    l.source_id ?? null,
+    l.sub_source_id ?? null,
+    l.assistant_id ?? null,
+    l.sales_id ?? null,
+    l.name,
+    l.phone ?? "",
+    l.email ?? "",
+    l.line_id ?? "",
+    l.age_group ?? "",
+    l.need ?? "",
+    l.student_type ?? "",
+    l.note ?? "",
+    l.expected_depart ?? null,
+    l.expected_weeks ?? null,
+    l.next_contact ?? null,
+    l.lead_note ?? "",
+    l.season ?? "",
+    l.entry_time ?? "",
+    l.assistant_id ? t : null,
+    t,
+    t,
+  );
 }
 
-export function updateLead(
+export async function updateLead(
   id: number,
-  fields: Partial<
-    Omit<LeadRow, "id" | "created_at" | "updated_at" | "archived_at">
-  >,
+  fields: Partial<Omit<LeadRow, "id" | "created_at" | "updated_at" | "archived_at">>,
 ) {
   const sets: string[] = [];
   const vals: (string | number | null)[] = [];
@@ -287,36 +286,30 @@ export function updateLead(
   sets.push("updated_at = ?");
   vals.push(now());
   vals.push(id);
-  db()
-    .prepare(`UPDATE leads SET ${sets.join(", ")} WHERE id = ?`)
-    .run(...vals);
+  await execute(`UPDATE leads SET ${sets.join(", ")} WHERE id = ?`, ...vals);
 }
 
-export function archiveLead(id: number) {
-  db()
-    .prepare("UPDATE leads SET archived_at = ?, updated_at = ? WHERE id = ?")
-    .run(now(), now(), id);
+export async function archiveLead(id: number) {
+  await execute("UPDATE leads SET archived_at = ?, updated_at = ? WHERE id = ?", now(), now(), id);
 }
 
 /** Soft-delete a lead (admin only). Sets deleted_at timestamp. */
-export function softDeleteLead(id: number) {
-  db()
-    .prepare("UPDATE leads SET deleted_at = ?, updated_at = ? WHERE id = ?")
-    .run(now(), now(), id);
+export async function softDeleteLead(id: number) {
+  await execute("UPDATE leads SET deleted_at = ?, updated_at = ? WHERE id = ?", now(), now(), id);
 }
 
 /** Check for potential duplicates by email, phone, or LINE ID */
-export function findDuplicates(
+export async function findDuplicates(
   email: string,
   phone: string,
   lineId: string,
   excludeId?: number,
-): LeadRow[] {
+): Promise<LeadRow[]> {
   if (!email && !phone && !lineId) return [];
   const conds: string[] = [];
   const params: (string | number | null)[] = [];
   if (email) {
-    conds.push("email = ? COLLATE NOCASE");
+    conds.push("lower(email) = lower(?)");
     params.push(email);
   }
   if (phone) {
@@ -332,5 +325,5 @@ export function findDuplicates(
     sql += " AND id != ?";
     params.push(excludeId);
   }
-  return db().prepare(sql).all(...params) as unknown as LeadRow[];
+  return (await queryAll(sql, ...params)) as LeadRow[];
 }

@@ -1,5 +1,5 @@
 import "server-only";
-import { db } from "./index";
+import { execute, insertId, queryAll, queryOne } from "./index";
 
 export type DealRow = {
   id: number;
@@ -33,37 +33,41 @@ export type DealRow = {
 
 const now = () => new Date().toISOString();
 
-export function listDeals(limit = 50, offset = 0): { rows: DealRow[]; total: number } {
+export async function listDeals(
+  limit = 50,
+  offset = 0,
+): Promise<{ rows: DealRow[]; total: number }> {
   const total = Number(
-    (db().prepare("SELECT COUNT(*) AS n FROM deals").get() as { n: number } | undefined)?.n ?? 0,
+    ((await queryOne("SELECT COUNT(*)::integer AS n FROM deals")) as { n: number } | undefined)
+      ?.n ?? 0,
   );
-  const rows = db()
-    .prepare(
-      `SELECT d.*, l.name AS lead_name
+  const rows = (await queryAll(
+    `SELECT d.*, l.name AS lead_name
        FROM deals d
        LEFT JOIN leads l ON l.id = d.lead_id
        ORDER BY d.deal_date DESC
        LIMIT ? OFFSET ?`,
-    )
-    .all(limit, offset) as unknown as DealRow[];
+    limit,
+    offset,
+  )) as DealRow[];
   return { rows, total };
 }
 
-export function listDealsByLead(leadId: number): DealRow[] {
-  return db()
-    .prepare("SELECT * FROM deals WHERE lead_id = ? ORDER BY deal_date DESC")
-    .all(leadId) as unknown as DealRow[];
+export async function listDealsByLead(leadId: number): Promise<DealRow[]> {
+  return (await queryAll(
+    "SELECT * FROM deals WHERE lead_id = ? ORDER BY deal_date DESC",
+    leadId,
+  )) as DealRow[];
 }
 
-export function findDealById(id: number): DealRow | undefined {
-  return db()
-    .prepare(
-      `SELECT d.*, l.name AS lead_name
+export async function findDealById(id: number): Promise<DealRow | undefined> {
+  return (await queryOne(
+    `SELECT d.*, l.name AS lead_name
        FROM deals d
        LEFT JOIN leads l ON l.id = d.lead_id
        WHERE d.id = ?`,
-    )
-    .get(id) as DealRow | undefined;
+    id,
+  )) as DealRow | undefined;
 }
 
 export type NewDeal = {
@@ -89,11 +93,10 @@ export type NewDeal = {
   note?: string;
 };
 
-export function insertDeal(d: NewDeal): number {
+export async function insertDeal(d: NewDeal): Promise<number> {
   const t = now();
-  const r = db()
-    .prepare(
-      `INSERT INTO deals (
+  return insertId(
+    `INSERT INTO deals (
         lead_id, deal_date, lodging, program_type, plan, campus,
         depart_date, return_date, weeks,
         quote_usd, fx_rate, amount_twd,
@@ -101,35 +104,32 @@ export function insertDeal(d: NewDeal): number {
         paid_currency, paid_amount, key_points, note,
         created_at, updated_at
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .run(
-      d.lead_id,
-      d.deal_date,
-      d.lodging ?? "",
-      d.program_type ?? "",
-      d.plan ?? "",
-      d.campus ?? "",
-      d.depart_date ?? null,
-      d.return_date ?? null,
-      d.weeks ?? null,
-      d.quote_usd ?? null,
-      d.fx_rate ?? null,
-      d.amount_twd ?? null,
-      d.reg_fee_usd,
-      d.commission_rate,
-      d.net_usd ?? null,
-      d.net_twd ?? null,
-      d.paid_currency ?? "TWD",
-      d.paid_amount ?? null,
-      d.key_points ?? "",
-      d.note ?? "",
-      t,
-      t,
-    );
-  return Number(r.lastInsertRowid);
+    d.lead_id,
+    d.deal_date,
+    d.lodging ?? "",
+    d.program_type ?? "",
+    d.plan ?? "",
+    d.campus ?? "",
+    d.depart_date ?? null,
+    d.return_date ?? null,
+    d.weeks ?? null,
+    d.quote_usd ?? null,
+    d.fx_rate ?? null,
+    d.amount_twd ?? null,
+    d.reg_fee_usd,
+    d.commission_rate,
+    d.net_usd ?? null,
+    d.net_twd ?? null,
+    d.paid_currency ?? "TWD",
+    d.paid_amount ?? null,
+    d.key_points ?? "",
+    d.note ?? "",
+    t,
+    t,
+  );
 }
 
-export function updateDeal(
+export async function updateDeal(
   id: number,
   fields: Partial<Omit<DealRow, "id" | "lead_id" | "created_at" | "updated_at">>,
 ) {
@@ -142,7 +142,5 @@ export function updateDeal(
   sets.push("updated_at = ?");
   vals.push(now());
   vals.push(id);
-  db()
-    .prepare(`UPDATE deals SET ${sets.join(", ")} WHERE id = ?`)
-    .run(...vals);
+  await execute(`UPDATE deals SET ${sets.join(", ")} WHERE id = ?`, ...vals);
 }

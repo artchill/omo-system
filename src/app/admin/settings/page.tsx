@@ -13,7 +13,7 @@ export default async function SettingsPage() {
     getTranslations("Roles"),
   ]);
 
-  const settings = getAllSettings();
+  const settings = await getAllSettings();
 
   const labels = {
     peakMonths: t("peakMonths"),

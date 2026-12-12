@@ -1,5 +1,6 @@
 "use server";
 
+import { execute, inTransaction } from "@/db";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { isEmploymentType } from "@/domain/employment";
@@ -61,13 +62,13 @@ export async function createUserAction(formData: FormData) {
   const problem = checkNewUser(input);
   if (problem) fail(problem);
   if (!isRole(role)) fail("generic");
-  if (findUserByEmail(input.email)) fail("emailTaken");
+  if (await findUserByEmail(input.email)) fail("emailTaken");
 
   const profile = readProfile(formData);
   if (!profile) fail("generic");
-  if (employeeNoTaken(profile!.employee_no)) fail("employeeNoTaken");
+  if (await employeeNoTaken(profile!.employee_no)) fail("employeeNoTaken");
 
-  insertUser({
+  await insertUser({
     email: input.email,
     name: input.name,
     passwordHash: await hashPassword(input.password),
@@ -83,24 +84,27 @@ export async function updateUserAction(formData: FormData) {
   const id = Number(formData.get("id"));
   const role = formData.get("role");
   const active = formData.get("active") === "on";
-  const target = Number.isInteger(id) ? findUserById(id) : undefined;
-  if (!target) fail("notFound");
-  if (!isRole(role)) fail("generic");
+  await inTransaction(async () => {
+    await execute("SELECT pg_advisory_xact_lock(934, 2)");
+    const target = Number.isInteger(id) ? await findUserById(id) : undefined;
+    if (!target) fail("notFound");
+    if (!isRole(role)) fail("generic");
 
-  const t = target!;
-  if (t.id === me.id && (role !== "admin" || !active)) fail("self");
-  const losesAdmin = t.role === "admin" && t.active === 1 && (role !== "admin" || !active);
-  if (losesAdmin && countActiveAdmins() <= 1) fail("lastAdmin");
+    const t = target!;
+    if (t.id === me.id && (role !== "admin" || !active)) fail("self");
+    const losesAdmin = t.role === "admin" && t.active === 1 && (role !== "admin" || !active);
+    if (losesAdmin && await countActiveAdmins() <= 1) fail("lastAdmin");
 
-  const name = cleanText(formData.get("name"));
-  if (!name) fail("name");
-  const profile = readProfile(formData);
-  if (!profile) fail("generic");
-  if (employeeNoTaken(profile!.employee_no, t.id)) fail("employeeNoTaken");
+    const name = cleanText(formData.get("name"));
+    if (!name) fail("name");
+    const profile = readProfile(formData);
+    if (!profile) fail("generic");
+    if (await employeeNoTaken(profile!.employee_no, t.id)) fail("employeeNoTaken");
 
-  updateUserProfile(t.id, name, profile!);
-  updateUserRoleActive(t.id, role as never, active);
-  if (!active || role !== t.role) destroyAllSessionsFor(t.id); // re-login with new rights
+    await updateUserProfile(t.id, name, profile!);
+    await updateUserRoleActive(t.id, role as never, active);
+    if (!active || role !== t.role) await destroyAllSessionsFor(t.id); // re-login with new rights
+  });
   done("updated");
 }
 
@@ -109,11 +113,11 @@ export async function resetPasswordAction(formData: FormData) {
 
   const id = Number(formData.get("id"));
   const password = String(formData.get("password") ?? "");
-  const target = Number.isInteger(id) ? findUserById(id) : undefined;
+  const target = Number.isInteger(id) ? await findUserById(id) : undefined;
   if (!target) fail("notFound");
   if (password.length < MIN_PASSWORD_LENGTH || password.length > 200) fail("passwordShort");
 
-  updateUserPassword(target!.id, await hashPassword(password));
-  destroyAllSessionsFor(target!.id);
+  await updateUserPassword(target!.id, await hashPassword(password));
+  await destroyAllSessionsFor(target!.id);
   done("passwordReset");
 }

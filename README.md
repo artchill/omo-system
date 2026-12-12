@@ -9,12 +9,15 @@ Default language: `zh-Hant`.
 ## Stack
 
 Next.js 16 (App Router) · React 19 · Tailwind 4 · next-intl · TypeScript.
-Target host: Cloudflare (adapter to be chosen in a later step).
+PostgreSQL 17 stores application data. The production Node server runs on K3s behind Cloudflare Tunnel.
 
 ## Develop
 
 ```bash
-npm install
+# Create a dedicated local PostgreSQL database and owner first.
+cp .env.example .env.local  # fill in PostgreSQL connection settings
+npm ci
+npm run db:migrate
 npm run dev        # http://localhost:3000
 npm run check      # i18n check + typecheck + lint (also run in CI)
 npm run build

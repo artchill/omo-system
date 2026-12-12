@@ -54,12 +54,12 @@ export async function createSourceAction(fd: FormData) {
   const subs = readSubs(fd).map(({ name }) => ({ name }));
 
   if (!name) return { error: "name" as const };
-  if (sourceNameExists(name)) return { error: "sourceNameTaken" as const };
+  if (await sourceNameExists(name)) return { error: "sourceNameTaken" as const };
 
-  inTransaction(() => {
-    const id = insertSource(name, grade);
-    syncSubSources(id, subs);
-    insertAuditLog({
+  await inTransaction(async () => {
+    const id = await insertSource(name, grade);
+    await syncSubSources(id, subs);
+    await insertAuditLog({
       user_id: user.id,
       entity: "source",
       action: "create",
@@ -80,14 +80,14 @@ export async function updateSourceAction(fd: FormData) {
   const subs = readSubs(fd);
 
   if (!name) return { error: "name" as const };
-  const existing = findSourceById(id);
+  const existing = await findSourceById(id);
   if (!existing) return { error: "notFound" as const };
-  if (sourceNameExists(name, id)) return { error: "sourceNameTaken" as const };
+  if (await sourceNameExists(name, id)) return { error: "sourceNameTaken" as const };
 
-  inTransaction(() => {
-    updateSource(id, name, grade, active);
-    const subChanges = syncSubSources(id, subs);
-    insertAuditLog({
+  await inTransaction(async () => {
+    await updateSource(id, name, grade, active);
+    const subChanges = await syncSubSources(id, subs);
+    await insertAuditLog({
       user_id: user.id,
       entity: "source",
       action: "update",
@@ -114,14 +114,14 @@ export async function deleteSourceAction(
   id: number,
 ): Promise<{ error?: "notFound" | "inUse"; count?: number }> {
   const user = await requirePermission("sources.manage");
-  const existing = findSourceById(id);
+  const existing = await findSourceById(id);
   if (!existing) return { error: "notFound" };
 
-  const count = sourceUsageCounts().get(id) ?? 0;
+  const count = (await sourceUsageCounts()).get(id) ?? 0;
   if (count > 0) return { error: "inUse", count };
 
-  deleteSource(id);
-  insertAuditLog({
+  await deleteSource(id);
+  await insertAuditLog({
     user_id: user.id,
     entity: "source",
     action: "delete",

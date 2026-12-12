@@ -8,7 +8,7 @@ import { login } from "./actions";
 
 export default async function LoginPage() {
   if (await getCurrentUser()) redirect("/");
-  if (countUsers() === 0) redirect("/setup");
+  if (await countUsers() === 0) redirect("/setup");
 
   const t = await getTranslations("Auth");
   return (
