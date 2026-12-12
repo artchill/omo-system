@@ -88,6 +88,7 @@
     "password": "Password",
     "passwordHint": "At least 10 characters",
     "signIn": "Sign in",
+    "setupCode": "Initialization code",
     "createAdmin": "Create admin",
     "loginIntro": "Use your team account to continue."
   },
@@ -542,6 +543,7 @@
     "teamTotal": "Team total"
   },
   "Errors": {
+    "setupCodeInvalid": "The initialization code is incorrect.",
     "invalid": "Email or password is incorrect.",
     "locked": "Too many failed attempts. Try again in 15 minutes.",
     "email": "Enter a valid email address.",

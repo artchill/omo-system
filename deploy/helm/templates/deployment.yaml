@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: omo-system
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: omo-system}
+  template:
+    metadata:
+      labels: {app: omo-system}
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets: [{name: omo-registry}]
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: web
+          image: {{ required "set image to the published registry digest" .Values.image | quote }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          ports: [{name: http, containerPort: 3000}]
+          env:
+            - name: SETUP_CODE_SHA256
+              valueFrom: {secretKeyRef: {name: omo-setup, key: digest}}
+          volumeMounts: [{name: data, mountPath: /data}]
+          readinessProbe:
+            httpGet: {path: /login, port: http}
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            tcpSocket: {port: http}
+            periodSeconds: 30
+          resources:
+            requests: {cpu: 100m, memory: 192Mi}
+            limits: {cpu: "1", memory: 640Mi}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: omo-data}

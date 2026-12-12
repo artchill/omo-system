@@ -66,6 +66,7 @@ const nextConfig: NextConfig = {
   // No floating "N" button in development. Compile and runtime errors still
   // open their overlay; this only removes the route/bundler info badge.
   // (It never appears in a production build either way.)
+  output: "standalone",
   devIndicators: false,
   experimental: {
     serverActions: {

@@ -15,7 +15,7 @@ export default async function SetupPage() {
       <div className="glass p-8">
         <h1 className="text-2xl font-bold tracking-tight">{t("setupTitle")}</h1>
         <p className="mb-6 mt-1 text-sm text-muted">{t("setupIntro")}</p>
-        <AuthForm mode="setup" action={setupAdmin} />
+        <AuthForm mode="setup" requireCode={process.env.NODE_ENV === "production" || Boolean(process.env.SETUP_CODE_SHA256)} action={setupAdmin} />
       </div>
     </Shell>
   );

@@ -1,5 +1,6 @@
 "use server";
 
+import { createHash, timingSafeEqual } from "node:crypto";
 import { redirect } from "next/navigation";
 import { insertFirstAdmin } from "@/db/users";
 import { findUserByEmail } from "@/db/users";
@@ -44,6 +45,15 @@ export async function setupAdmin(
   _prev: FormState,
   formData: FormData,
 ): Promise<FormState> {
+  if (process.env.NODE_ENV === "production" || process.env.SETUP_CODE_SHA256) {
+    const expected = Buffer.from(process.env.SETUP_CODE_SHA256 ?? "", "hex");
+    const code = formData.get("setupCode");
+    if (typeof code !== "string" || !code || code.length > 128 || expected.length !== 32 ||
+        !timingSafeEqual(createHash("sha256").update(code).digest(), expected)) {
+      return { error: "setupCodeInvalid" };
+    }
+  }
+
   const input = {
     email: cleanEmail(formData.get("email")),
     name: cleanText(formData.get("name")),

@@ -4,6 +4,7 @@
  */
 export const ERROR_CODES = [
   "invalid",
+  "setupCodeInvalid",
   "locked",
   "email",
   "name",
