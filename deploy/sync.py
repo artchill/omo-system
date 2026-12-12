@@ -6,7 +6,11 @@ from urllib.request import Request, urlopen
 
 url = "https://argocd.ranking.works/api/v1/applications/omo-system"
 version = os.environ["CI_COMMIT_TAG"][1:]
-headers = {"Authorization": "Bearer " + os.environ["ARGOCD_SYNC_TOKEN"], "Content-Type": "application/json"}
+headers = {
+    "Authorization": "Bearer " + os.environ["ARGOCD_SYNC_TOKEN"],
+    "Content-Type": "application/json",
+    "User-Agent": "omo-release/1.0",
+}
 
 
 def request(path="", body=None):
