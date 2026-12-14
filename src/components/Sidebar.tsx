@@ -75,9 +75,9 @@ export function Sidebar({ items, user, labels, logoutAction, footerSlot }: Sideb
       <aside className="sidebar-glass flex h-[calc(100vh-2rem)] flex-col">
       {/* Brand */}
       <div className="flex items-center px-4 pb-5 pt-5">
-        <Link href="/" aria-label="Winning OMO" className="flex h-9 items-center overflow-hidden">
-          <span className="whitespace-nowrap text-lg font-bold tracking-tight">
-            {collapsed ? "O" : "Winning OMO"}
+        <Link href="/" aria-label="Winning OMO" className={`flex h-9 items-center overflow-hidden ${collapsed ? "w-full justify-center" : ""}`}>
+          <span className={`whitespace-nowrap font-bold tracking-tight ${collapsed ? "text-sm" : "text-lg"}`}>
+            {collapsed ? "OMO" : "Winning OMO"}
           </span>
         </Link>
       </div>
