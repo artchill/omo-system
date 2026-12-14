@@ -4,8 +4,9 @@ import { requirePermission } from "@/lib/auth";
 import { formatDateTime } from "@/lib/format";
 import { wplusConfigured } from "@/lib/wplus/client";
 import { WPLUS_APPS } from "@/lib/wplus/map";
-import { hasIngestKey, lastSyncRun } from "@/lib/wplus/sync";
+import { hasIngestKey, lastSyncRun, syncRequest } from "@/lib/wplus/sync";
 import { IngestKey } from "./IngestKey";
+import { RequestSyncButton } from "./RequestSyncButton";
 import { SyncNowButton } from "./SyncNowButton";
 
 const ERRORS = ["notConfigured", "unauthorized", "network", "busy", "failed"] as const;
@@ -15,7 +16,7 @@ export default async function WplusPage() {
   await requirePermission("settings.manage");
   const [t, locale] = await Promise.all([getTranslations("Wplus"), getLocale()]);
   const configured = wplusConfigured();
-  const [run, gitlabKey] = await Promise.all([lastSyncRun(), hasIngestKey()]);
+  const [run, gitlabKey, request] = await Promise.all([lastSyncRun(), hasIngestKey(), syncRequest()]);
   const viaGitlab = !configured && gitlabKey.set;
   const error = run?.error && ERRORS.includes(run.error as ErrorCode) ? (run.error as ErrorCode) : "failed";
 
@@ -27,13 +28,11 @@ export default async function WplusPage() {
             <span className={`chip ${configured || viaGitlab ? "tone-emerald" : "tone-amber"}`}>
               {configured ? t("configured") : viaGitlab ? t("viaGitlab") : t("notConfigured")}
             </span>
-            {(configured || viaGitlab) && (
-              <span className="text-sm text-muted">{configured ? t("schedule") : t("gitlabSchedule")}</span>
-            )}
+            {configured && <span className="text-sm text-muted">{t("schedule")}</span>}
           </div>
           {!configured && !viaGitlab && <p className="text-sm text-muted">{t("setupHint")}</p>}
           {viaGitlab ? (
-            <p className="text-sm text-muted">{t("gitlabRunHint")}</p>
+            <RequestSyncButton requestedAt={request?.at ?? null} />
           ) : (
             <SyncNowButton disabled={!configured} />
           )}

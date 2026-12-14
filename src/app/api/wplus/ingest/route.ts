@@ -1,5 +1,5 @@
 import { WPLUS_APPS, type WplusApp } from "@/lib/wplus/map";
-import { ingestWplus, verifyIngestKey, type RawApp } from "@/lib/wplus/sync";
+import { gitlabSyncDue, ingestWplus, verifyIngestKey, type RawApp } from "@/lib/wplus/sync";
 
 /**
  * Receives W+ leads from the GitLab schedule (scripts/wplus-push.mjs).
@@ -23,11 +23,21 @@ function readApp(value: unknown): RawApp | null {
   return { inquiries, sources, details, users } as RawApp;
 }
 
-export async function POST(request: Request) {
+async function authorised(request: Request) {
   const key = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "").trim() ?? "";
-  if (!(await verifyIngestKey(key))) {
-    return Response.json({ ok: false, error: "unauthorized" }, { status: 401 });
-  }
+  return verifyIngestKey(key);
+}
+
+const refuse = () => Response.json({ ok: false, error: "unauthorized" }, { status: 401 });
+
+/** The schedule checks this first: a Sync now request, or an hour gone by. */
+export async function GET(request: Request) {
+  if (!(await authorised(request))) return refuse();
+  return Response.json(await gitlabSyncDue(), { headers: { "Cache-Control": "no-store" } });
+}
+
+export async function POST(request: Request) {
+  if (!(await authorised(request))) return refuse();
   if (Number(request.headers.get("content-length") ?? 0) > MAX_BYTES) {
     return Response.json({ ok: false, error: "tooLarge" }, { status: 413 });
   }

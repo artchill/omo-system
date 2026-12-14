@@ -1,8 +1,9 @@
 workflow:
   rules:
     - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/ && $CI_COMMIT_REF_PROTECTED == "true"'
-    # W+ lead sync: an hourly pipeline schedule (or Run pipeline) on main with
-    # WPLUS_SYNC=1. It runs only the wplus-sync job below.
+    # W+ lead sync: a pipeline schedule every 5 minutes (or Run pipeline) on
+    # main with WPLUS_SYNC=1. It runs only the wplus-sync job below, which
+    # exits at once unless OMO has a Sync now request or an hour has passed.
     - if: '$WPLUS_SYNC == "1" && ($CI_PIPELINE_SOURCE == "schedule" || $CI_PIPELINE_SOURCE == "web") && $CI_COMMIT_REF_PROTECTED == "true"'
 stages: [build, publish, deploy, sync]
 
@@ -73,6 +74,7 @@ deploy:
 wplus-sync:
   stage: sync
   image: node:22-alpine
+  resource_group: wplus-sync
   rules:
     - if: '$WPLUS_SYNC == "1" && $CI_COMMIT_TAG == null'
   # Needs masked CI/CD variables WINNING_PAT_B64 and OMO_SYNC_KEY.

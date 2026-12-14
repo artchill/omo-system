@@ -56,6 +56,28 @@ async function getAll(app, path) {
   return out;
 }
 
+// Every few minutes the schedule asks OMO whether there is anything to do: a
+// Sync now request from the W+ sync page, or an hour since the last sync.
+// Started by hand from GitLab (Run pipeline / ▶), it always syncs.
+if (process.env.CI_PIPELINE_SOURCE !== "web" && process.env.WPLUS_FORCE !== "1") {
+  let due;
+  try {
+    const res = await fetch(`${omo}/api/wplus/ingest`, {
+      headers: { Authorization: `Bearer ${syncKey}` },
+      signal: AbortSignal.timeout(30_000),
+    });
+    if (res.status === 401) fail("OMO refused the sync key. Create a new one on the W+ sync page and update OMO_SYNC_KEY.");
+    due = res.ok ? await res.json() : { due: true, reason: "unknown" };
+  } catch (error) {
+    fail(`Could not reach OMO at ${omo}: ${error.cause?.code ?? error.message}`);
+  }
+  if (!due.due) {
+    console.log("✓ Nothing to do: no Sync now request, and the last sync is less than an hour old.");
+    process.exit(0);
+  }
+  console.log(due.reason === "requested" ? "→ Sync now was requested in OMO" : "→ Hourly sync");
+}
+
 const payload = {};
 for (const app of ["plus", "kids"]) {
   const [inquiries, sources, users] = await Promise.all([

@@ -690,8 +690,7 @@
       "failed": "The sync stopped with an error. Details are in the server log."
     },
     "viaGitlab": "Synced through GitLab",
-    "gitlabSchedule": "Runs on the hourly GitLab schedule.",
-    "gitlabRunHint": "To sync right away, run the schedule in GitLab: Build → Pipeline schedules → ▶ (Run).",
+    "gitlabSchedule": "GitLab checks every 5 minutes and syncs every hour.",
     "fromGitlab": "From GitLab",
     "gitlab": {
       "title": "GitLab sync key",
@@ -704,6 +703,8 @@
       "copyNow": "Copy this key now and paste it into GitLab as OMO_SYNC_KEY. It will not be shown again.",
       "copy": "Copy",
       "copied": "Copied"
-    }
+    },
+    "requested": "Sync requested",
+    "requestedHint": "GitLab will pick this up within 5 minutes. This page updates by itself."
   }
 }

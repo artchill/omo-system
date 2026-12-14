@@ -690,8 +690,7 @@
       "failed": "同步發生錯誤，詳細資訊在伺服器紀錄中。"
     },
     "viaGitlab": "透過 GitLab 同步",
-    "gitlabSchedule": "依 GitLab 排程每小時執行。",
-    "gitlabRunHint": "要立即同步，請到 GitLab：Build → Pipeline schedules → ▶（執行）。",
+    "gitlabSchedule": "GitLab 每 5 分鐘檢查一次，每小時同步一次。",
     "fromGitlab": "GitLab 執行",
     "gitlab": {
       "title": "GitLab 同步金鑰",
@@ -704,6 +703,8 @@
       "copyNow": "請立即複製這把金鑰，貼到 GitLab 的 OMO_SYNC_KEY。之後不會再顯示。",
       "copy": "複製",
       "copied": "已複製"
-    }
+    },
+    "requested": "已送出同步要求",
+    "requestedHint": "GitLab 會在 5 分鐘內執行，本頁會自動更新。"
   }
 }

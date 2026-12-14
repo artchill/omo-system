@@ -125,6 +125,11 @@ async function record(
   run.finishedAt = new Date().toISOString();
   // A run that found another one writing leaves that run's record alone.
   if (run.error !== "busy") await setSetting(LAST_RUN_KEY, JSON.stringify(run));
+  // A request made before this run started is now answered.
+  if (run.ok) {
+    const requested = await syncRequest();
+    if (requested && requested.at <= run.startedAt) await execute("DELETE FROM settings WHERE key = ?", REQUEST_KEY);
+  }
   return run;
 }
 
@@ -289,4 +294,31 @@ export async function verifyIngestKey(key: string): Promise<boolean> {
   const a = Buffer.from(sha256(key), "hex");
   const b = Buffer.from(stored, "hex");
   return a.length === b.length && timingSafeEqual(a, b);
+}
+
+// ── Sync now, when the GitLab schedule does the syncing ───────────
+// The server cannot start a GitLab job, so the button leaves a request and
+// the schedule, which checks every few minutes, picks it up.
+
+const REQUEST_KEY = "wplus_sync_requested";
+
+export async function syncRequest(): Promise<{ at: string; by: number | null } | null> {
+  const raw = await getSetting(REQUEST_KEY);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as { at: string; by: number | null };
+  } catch {
+    return null;
+  }
+}
+
+export async function requestSync(userId: number) {
+  await setSetting(REQUEST_KEY, JSON.stringify({ at: new Date().toISOString(), by: userId }));
+}
+
+/** Asked by the GitLab schedule before it reads W+: is there anything to do? */
+export async function gitlabSyncDue(): Promise<{ due: boolean; reason: "requested" | "hourly" | "none" }> {
+  if (await syncRequest()) return { due: true, reason: "requested" };
+  if (await syncIsDue()) return { due: true, reason: "hourly" };
+  return { due: false, reason: "none" };
 }
