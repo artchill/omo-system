@@ -9,6 +9,8 @@ import { cookies } from "next/headers";
 import { DEFAULT_THEME, isTheme, THEME_COOKIE } from "@/domain/theme";
 import { Sidebar, type NavItem } from "./Sidebar";
 import { MobileNav } from "./MobileNav";
+import { Icon } from "./Icon";
+import { unreadAnnouncementCount } from "@/db/announcements";
 
 function Brand() {
   return (
@@ -64,8 +66,12 @@ export async function Shell({
     );
   }
 
+  const unread = await unreadAnnouncementCount(user.id);
+  const unreadLabel = tn("unread", { count: unread });
+
   const items: NavItem[] = [
     { href: "/", label: tn("dashboard"), icon: "dashboard" },
+    { href: "/announcements", label: tn("announcements"), icon: "megaphone", badge: unread, badgeLabel: unreadLabel },
     { href: "/leads", label: tn("leads"), icon: "leads" },
     { href: "/help", label: tn("help"), icon: "help" },
     { href: "/account", label: tn("profile"), icon: "profile" },
@@ -109,6 +115,22 @@ export async function Shell({
           </div>
           {/* Desktop top right: language beside the person's own chip */}
           <div className="hidden items-center gap-3 md:flex">
+            <Link
+              href="/announcements"
+              aria-label={unread ? `${tn("announcements")}, ${unreadLabel}` : tn("announcements")}
+              title={tn("announcements")}
+              className="relative grid size-9 place-items-center rounded-full hover:bg-surface-strong"
+            >
+              <Icon name="bell" className="size-5" />
+              {unread > 0 && (
+                <span
+                  aria-hidden="true"
+                  className="absolute -right-0.5 -top-0.5 min-w-[1.1rem] rounded-full bg-bad px-1 text-center text-[0.65rem] font-semibold leading-[1.1rem] text-white"
+                >
+                  {unread > 9 ? "9+" : unread}
+                </span>
+              )}
+            </Link>
             <LanguageSwitcher />
             <Link href="/account" title={tn("profile")} className="chip py-1 pl-1 pr-3 hover:bg-surface-strong">
               <span
@@ -125,6 +147,22 @@ export async function Shell({
           </div>
           {/* Mobile has no sidebar, so both switchers live here */}
           <div className="flex items-center gap-2 md:hidden">
+            <Link
+              href="/announcements"
+              aria-label={unread ? `${tn("announcements")}, ${unreadLabel}` : tn("announcements")}
+              title={tn("announcements")}
+              className="relative grid size-9 place-items-center rounded-full hover:bg-surface-strong"
+            >
+              <Icon name="bell" className="size-5" />
+              {unread > 0 && (
+                <span
+                  aria-hidden="true"
+                  className="absolute -right-0.5 -top-0.5 min-w-[1.1rem] rounded-full bg-bad px-1 text-center text-[0.65rem] font-semibold leading-[1.1rem] text-white"
+                >
+                  {unread > 9 ? "9+" : unread}
+                </span>
+              )}
+            </Link>
             <ThemeSwitcher current={theme} />
             <LanguageSwitcher />
           </div>

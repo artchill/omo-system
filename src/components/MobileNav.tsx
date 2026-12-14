@@ -10,6 +10,10 @@ export type NavItem = {
   icon: IconName;
   disabled?: boolean;
   hint?: string;
+  /** Unread count shown on the item, e.g. new announcements. */
+  badge?: number;
+  /** Read out with the badge, e.g. "3 unread". */
+  badgeLabel?: string;
 };
 
 /** Scrolling pill row for mobile. */
@@ -45,6 +49,12 @@ export function MobileNav({ items }: { items: NavItem[] }) {
           >
             <Icon name={item.icon} />
             {item.label}
+            {item.badge ? (
+              <span className="rounded-full bg-bad px-1.5 text-[0.7rem] font-semibold leading-5 text-white">
+                {item.badge}
+                <span className="sr-only"> {item.badgeLabel}</span>
+              </span>
+            ) : null}
           </Link>
         );
       })}

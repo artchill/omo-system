@@ -563,7 +563,8 @@
     "employeeNoTaken": "That employee number is already in use.",
     "passwordWrong": "Current password is incorrect.",
     "passwordMismatch": "The new passwords do not match.",
-    "passwordSame": "Choose a password different from the current one."
+    "passwordSame": "Choose a password different from the current one.",
+    "titleRequired": "Enter a title."
   },
   "Attendance": {
     "title": "Attendance",
@@ -618,7 +619,9 @@
     "settings": "Settings",
     "auditLog": "Audit log",
     "wplus": "W+ sync",
-    "profile": "My profile"
+    "profile": "My profile",
+    "announcements": "Announcements",
+    "unread": "{count, plural, one {# unread} other {# unread}}"
   },
   "Plan": {
     "general_esl": "General ESL",
@@ -740,5 +743,24 @@
     "closed": "Closed",
     "open": "In progress (not won or closed)",
     "any": "All, incl. won and closed"
+  },
+  "Announcements": {
+    "title": "Announcements",
+    "subtitle": "News and notices for the whole team.",
+    "newPost": "Post an announcement",
+    "titleLabel": "Title",
+    "bodyLabel": "Message",
+    "pinLabel": "Pin to the top",
+    "post": "Post",
+    "posted": "Posted",
+    "save": "Save",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteConfirm": "Delete “{title}”? Everyone stops seeing it.",
+    "pinned": "Pinned",
+    "new": "New",
+    "edited": "edited",
+    "empty": "No announcements yet."
   }
 }

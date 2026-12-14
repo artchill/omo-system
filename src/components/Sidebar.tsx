@@ -13,6 +13,10 @@ export type NavItem = {
   icon: IconName;
   disabled?: boolean;
   hint?: string;
+  /** Unread count shown on the item, e.g. new announcements. */
+  badge?: number;
+  /** Read out with the badge, e.g. "3 unread". */
+  badgeLabel?: string;
 };
 
 interface SidebarProps {
@@ -116,10 +120,23 @@ export function Sidebar({ items, user, labels, logoutAction, footerSlot }: Sideb
                   : "text-muted hover:bg-surface-strong hover:text-foreground"
               }`}
             >
-              <Icon name={item.icon} className="size-[1.15rem] shrink-0" />
+              <span className="relative shrink-0">
+                <Icon name={item.icon} className="size-[1.15rem]" />
+                {item.badge ? (
+                  <span aria-hidden="true" className={`absolute -right-1 -top-1 size-2 rounded-full bg-bad ${collapsed ? "" : "hidden"}`} />
+                ) : null}
+              </span>
               <span className={`sidebar-label ${collapsed ? "sidebar-label-hidden" : ""}`}>
                 {item.label}
               </span>
+              {item.badge ? (
+                <span
+                  className={`ml-auto rounded-full bg-bad px-1.5 text-[0.7rem] font-semibold leading-5 text-white ${collapsed ? "sr-only" : ""}`}
+                >
+                  {item.badge}
+                  <span className="sr-only"> {item.badgeLabel}</span>
+                </span>
+              ) : null}
             </Link>
           );
         })}

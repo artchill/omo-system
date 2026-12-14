@@ -21,6 +21,7 @@ export const ERROR_CODES = [
   "passwordWrong",
   "passwordMismatch",
   "passwordSame",
+  "titleRequired",
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
 

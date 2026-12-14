@@ -25,6 +25,8 @@ export const PERMISSIONS = {
   "leads.edit": ["admin", "sales", "assistant"],
   "leads.import": ["admin", "sales"],
   "leads.delete": ["admin"],
+  // Posting, editing and removing announcements; everyone reads them.
+  "announcements.manage": ["admin"],
   "deals.create": ["admin", "sales", "assistant"],
   "deals.edit_financials": ["admin", "sales"],
   // Who sees the home dashboard is not fixed here: an admin chooses the roles

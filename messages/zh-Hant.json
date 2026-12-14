@@ -563,7 +563,8 @@
     "employeeNoTaken": "此員工編號已被使用。",
     "passwordWrong": "目前密碼不正確。",
     "passwordMismatch": "兩次輸入的新密碼不一致。",
-    "passwordSame": "新密碼不可與目前密碼相同。"
+    "passwordSame": "新密碼不可與目前密碼相同。",
+    "titleRequired": "請輸入標題。"
   },
   "Attendance": {
     "title": "打卡紀錄",
@@ -618,7 +619,9 @@
     "settings": "系統設定",
     "auditLog": "稽核紀錄",
     "wplus": "W+ 同步",
-    "profile": "個人資料"
+    "profile": "個人資料",
+    "announcements": "公告",
+    "unread": "{count, plural, other {# 則未讀}}"
   },
   "Plan": {
     "general_esl": "一般 ESL",
@@ -740,5 +743,24 @@
     "closed": "結案名單",
     "open": "進行中名單",
     "any": "全部（含成交、結案）"
+  },
+  "Announcements": {
+    "title": "公告",
+    "subtitle": "給全體成員的消息與通知。",
+    "newPost": "發布公告",
+    "titleLabel": "標題",
+    "bodyLabel": "內容",
+    "pinLabel": "置頂",
+    "post": "發布",
+    "posted": "已發布",
+    "save": "儲存",
+    "cancel": "取消",
+    "edit": "編輯",
+    "delete": "刪除",
+    "deleteConfirm": "確定刪除「{title}」？所有人將不再看到這則公告。",
+    "pinned": "置頂",
+    "new": "新",
+    "edited": "已編輯",
+    "empty": "目前沒有公告。"
   }
 }
