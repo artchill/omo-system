@@ -15,7 +15,8 @@ export type AuditLogRow = {
 
 /** Record a change to the audit log. `changes` is a JSON string of {field: [old, new]}. */
 export async function insertAuditLog(entry: {
-  user_id: number;
+  /** null for changes the system makes on its own, such as the W+ sync. */
+  user_id: number | null;
   lead_id?: number;
   entity: string;
   action: string;

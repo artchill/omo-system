@@ -299,7 +299,8 @@
     "subSource": "Sub-source",
     "perPage": "Leads per page",
     "assignedAt": "Assigned to assistant",
-    "assignedShort": "Assigned"
+    "assignedShort": "Assigned",
+    "wplusRef": "W+ lead"
   },
   "ContactLog": {
     "add": "Add contact",
@@ -610,7 +611,8 @@
     "users": "Users",
     "sources": "Sources",
     "settings": "Settings",
-    "auditLog": "Audit log"
+    "auditLog": "Audit log",
+    "wplus": "W+ sync"
   },
   "Plan": {
     "general_esl": "General ESL",
@@ -656,5 +658,36 @@
     "full_time": "Full-time",
     "part_time": "Part-time",
     "contract": "Contract"
+  },
+  "Wplus": {
+    "title": "W+ sync",
+    "subtitle": "New leads from Winning Plus and Winning Kids are added here automatically.",
+    "configured": "Connected",
+    "notConfigured": "Not connected",
+    "schedule": "Runs every hour.",
+    "setupHint": "Set WINNING_PAT on the server to your W+ personal access token, then restart the app.",
+    "syncNow": "Sync now",
+    "syncing": "Syncing…",
+    "syncingHint": "The first sync can take a minute.",
+    "lastRun": "Last sync",
+    "never": "No sync has run yet.",
+    "manual": "Started by hand",
+    "auto": "Automatic",
+    "succeeded": "Done",
+    "system": "System",
+    "fetched": "In W+",
+    "created": "Added",
+    "archived": "Added as archived",
+    "linked": "Linked",
+    "skipped": "Already here",
+    "legend": "Added: new leads. Added as archived: closed in W+, kept out of the lead list. Linked: already in OMO from a spreadsheet, matched by phone or email. Already here: synced before; OMO's copy is never changed.",
+    "newSources": "{count, plural, one {# new source was added to Source Management:} other {# new sources were added to Source Management:}}",
+    "errors": {
+      "notConfigured": "No W+ token is set on the server.",
+      "unauthorized": "W+ refused the token. It may be revoked or expired; set a new one.",
+      "network": "Could not reach W+. The server may not be allowed to connect to it yet.",
+      "busy": "Another sync is running. Try again in a minute.",
+      "failed": "The sync stopped with an error. Details are in the server log."
+    }
   }
 }

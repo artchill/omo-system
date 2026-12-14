@@ -72,6 +72,7 @@ export async function Shell({
   if (can(user.role, "users.manage")) {
     items.push({ href: "/admin/users", label: tn("users"), icon: "users" });
     items.push({ href: "/admin/sources", label: tn("sources"), icon: "sources" });
+    items.push({ href: "/admin/wplus", label: tn("wplus"), icon: "sync" });
     items.push({ href: "/admin/settings", label: tn("settings"), icon: "settings" });
     items.push({ href: "/admin/audit", label: tn("auditLog"), icon: "audit" });
   }

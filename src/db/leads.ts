@@ -36,6 +36,9 @@ export type LeadRow = {
   updated_at: string;
   archived_at: string | null;
   deleted_at: string | null;
+  wplus_app: string | null;
+  wplus_id: number | null;
+  wplus_ref: string | null;
 };
 
 /** Extended lead row with joined source/user names for list views */
@@ -228,6 +231,10 @@ export type NewLead = {
   lead_note?: string;
   season?: string;
   entry_time?: string;
+  /** Set only for leads pulled from W+; see lib/wplus. */
+  wplus_app?: string;
+  wplus_id?: number;
+  wplus_ref?: string;
 };
 
 export async function insertLead(l: NewLead): Promise<number> {
@@ -240,8 +247,8 @@ export async function insertLead(l: NewLead): Promise<number> {
         age_group, need, student_type, note,
         expected_depart, expected_weeks, next_contact,
         lead_note, season, entry_time, assistant_assigned_at,
-        created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, 'pending_contact', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        created_at, updated_at, wplus_app, wplus_id, wplus_ref
+      ) VALUES (?, ?, ?, ?, ?, ?, 'pending_contact', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     l.entry_date,
     l.entry_date, // cycle_start = entry_date initially
     l.source_id ?? null,
@@ -265,6 +272,9 @@ export async function insertLead(l: NewLead): Promise<number> {
     l.assistant_id ? t : null,
     t,
     t,
+    l.wplus_app ?? null,
+    l.wplus_id ?? null,
+    l.wplus_ref ?? null,
   );
 }
 

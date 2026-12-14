@@ -444,6 +444,12 @@ export default async function LeadDetailPage({ params }: PageProps) {
                   </p>
                 </div>
               )}
+              {lead.wplus_ref && (
+                <div>
+                  <span className="block text-[0.8rem] text-muted">{t("wplusRef")}</span>
+                  <p className="tabular-nums">{lead.wplus_ref}</p>
+                </div>
+              )}
               {lead.assistant_name && (
                 <div>
                   <span className="block text-[0.8rem] text-muted">{t("assistant")}</span>

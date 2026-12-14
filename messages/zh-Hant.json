@@ -299,7 +299,8 @@
     "subSource": "來源細部分類",
     "perPage": "每頁筆數",
     "assignedAt": "指派給業助的時間",
-    "assignedShort": "指派"
+    "assignedShort": "指派",
+    "wplusRef": "W+ 名單"
   },
   "ContactLog": {
     "add": "新增聯繫",
@@ -610,7 +611,8 @@
     "users": "使用者",
     "sources": "來源管理",
     "settings": "系統設定",
-    "auditLog": "稽核紀錄"
+    "auditLog": "稽核紀錄",
+    "wplus": "W+ 同步"
   },
   "Plan": {
     "general_esl": "一般 ESL",
@@ -656,5 +658,36 @@
     "full_time": "全職",
     "part_time": "兼職",
     "contract": "約聘"
+  },
+  "Wplus": {
+    "title": "W+ 同步",
+    "subtitle": "Winning Plus 與 Winning Kids 的新名單會自動加入這裡。",
+    "configured": "已連線",
+    "notConfigured": "尚未連線",
+    "schedule": "每小時自動執行。",
+    "setupHint": "請在伺服器設定 WINNING_PAT 為你的 W+ 個人存取權杖，再重新啟動系統。",
+    "syncNow": "立即同步",
+    "syncing": "同步中…",
+    "syncingHint": "第一次同步可能需要一分鐘。",
+    "lastRun": "上次同步",
+    "never": "尚未執行過同步。",
+    "manual": "手動執行",
+    "auto": "自動執行",
+    "succeeded": "完成",
+    "system": "系統",
+    "fetched": "W+ 名單數",
+    "created": "新增",
+    "archived": "新增並封存",
+    "linked": "已連結",
+    "skipped": "已存在",
+    "legend": "新增：新的名單。新增並封存：W+ 已結案，不顯示在名單列表。已連結：先前從試算表匯入，依電話或 Email 比對後連結。已存在：之前已同步過，OMO 的資料不會被覆蓋。",
+    "newSources": "{count, plural, other {已在來源管理新增 # 個來源：}}",
+    "errors": {
+      "notConfigured": "伺服器尚未設定 W+ 權杖。",
+      "unauthorized": "W+ 拒絕此權杖，可能已撤銷或過期，請設定新的權杖。",
+      "network": "無法連線到 W+，伺服器可能尚未開放對外連線。",
+      "busy": "另一個同步正在執行，請稍後再試。",
+      "failed": "同步發生錯誤，詳細資訊在伺服器紀錄中。"
+    }
   }
 }

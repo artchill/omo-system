@@ -41,6 +41,9 @@ spec:
               valueFrom: {secretKeyRef: {name: omo-postgres, key: password}}
             - {name: PGSSLMODE, value: verify-full}
             - {name: NODE_EXTRA_CA_CERTS, value: /etc/omo-postgres/ca.crt}
+            # W+ lead sync. Optional: without the secret the sync stays off.
+            - name: WINNING_PAT
+              valueFrom: {secretKeyRef: {name: omo-winning, key: pat, optional: true}}
           volumeMounts: [{name: postgres-ca, mountPath: /etc/omo-postgres, readOnly: true}]
           readinessProbe:
             httpGet: {path: /login, port: http}
