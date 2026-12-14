@@ -76,10 +76,8 @@ export function Sidebar({ items, user, labels, logoutAction, footerSlot }: Sideb
       {/* Brand */}
       <div className="flex items-center px-4 pb-5 pt-5">
         <Link href="/" aria-label="Winning OMO" className="flex h-9 items-center overflow-hidden">
-          <span
-            className={`brand-wordmark whitespace-nowrap transition-[font-size] duration-300 ${collapsed ? "text-[0.8rem]" : "text-2xl"}`}
-          >
-            OMO
+          <span className="whitespace-nowrap text-lg font-bold tracking-tight">
+            {collapsed ? "O" : "Winning OMO"}
           </span>
         </Link>
       </div>

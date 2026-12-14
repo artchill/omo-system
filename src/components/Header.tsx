@@ -13,7 +13,7 @@ import { MobileNav } from "./MobileNav";
 function Brand() {
   return (
     <Link href="/" aria-label="Winning OMO" className="flex items-center">
-      <span className="brand-wordmark text-2xl">OMO</span>
+      <span className="text-lg font-bold tracking-tight">Winning OMO</span>
     </Link>
   );
 }

@@ -398,14 +398,6 @@ dialog.modal-dialog:not([open]) {
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-/* Text-only logo; the serif echoes the favicon. */
-.brand-wordmark {
-  font-family: "Didot", "Bodoni 72", "Bodoni MT", Georgia, "Times New Roman", serif;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  line-height: 1;
-}
-
 .sidebar-label {
   transition: opacity 0.11s ease, transform 0.11s ease;
 }
