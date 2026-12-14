@@ -12,14 +12,8 @@ import { MobileNav } from "./MobileNav";
 
 function Brand() {
   return (
-    <Link href="/" className="flex items-center gap-3">
-      <span
-        aria-hidden="true"
-        className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-blue-500 to-cyan-400 text-sm font-extrabold text-on-accent shadow-[0_8px_24px_-8px_rgba(34,211,238,0.7)]"
-      >
-        O
-      </span>
-      <span className="text-base font-semibold tracking-tight">OMO</span>
+    <Link href="/" aria-label="Winning OMO" className="flex items-center">
+      <span className="brand-wordmark text-2xl">OMO</span>
     </Link>
   );
 }

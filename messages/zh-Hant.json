@@ -1,10 +1,10 @@
 {
   "Metadata": {
-    "title": "OMO 系統",
-    "description": "OMO 團隊的名單管理系統"
+    "title": "Winning OMO",
+    "description": "Winning OMO 團隊的名單管理系統"
   },
   "Common": {
-    "appName": "OMO 系統",
+    "appName": "Winning OMO",
     "help": "說明",
     "users": "使用者",
     "signOut": "登出",

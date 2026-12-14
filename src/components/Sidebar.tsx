@@ -75,14 +75,10 @@ export function Sidebar({ items, user, labels, logoutAction, footerSlot }: Sideb
       <aside className="sidebar-glass flex h-[calc(100vh-2rem)] flex-col">
       {/* Brand */}
       <div className="flex items-center px-4 pb-5 pt-5">
-        <Link href="/" className="flex items-center gap-3 overflow-hidden">
+        <Link href="/" aria-label="Winning OMO" className="flex h-9 items-center overflow-hidden">
           <span
-            aria-hidden="true"
-            className="grid size-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-blue-500 to-cyan-400 text-sm font-extrabold text-on-accent shadow-[0_8px_24px_-8px_rgba(34,211,238,0.7)]"
+            className={`brand-wordmark whitespace-nowrap transition-[font-size] duration-300 ${collapsed ? "text-[0.8rem]" : "text-2xl"}`}
           >
-            O
-          </span>
-          <span className={`sidebar-label text-base font-semibold tracking-tight ${collapsed ? "sidebar-label-hidden" : ""}`}>
             OMO
           </span>
         </Link>
