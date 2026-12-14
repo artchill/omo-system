@@ -76,7 +76,7 @@ export default async function WplusPage() {
                         <th className="py-2 pr-4 font-medium">{t("system")}</th>
                         <th className="py-2 pr-4 text-right font-medium">{t("fetched")}</th>
                         <th className="py-2 pr-4 text-right font-medium">{t("created")}</th>
-                        <th className="py-2 pr-4 text-right font-medium">{t("archived")}</th>
+                        <th className="py-2 pr-4 text-right font-medium">{t("stageUpdated")}</th>
                         <th className="py-2 pr-4 text-right font-medium">{t("linked")}</th>
                         <th className="py-2 text-right font-medium">{t("skipped")}</th>
                       </tr>
@@ -90,7 +90,7 @@ export default async function WplusPage() {
                             <td className="py-2 pr-4">{app === "plus" ? "Winning Plus" : "Winning Kids"}</td>
                             <td className="py-2 pr-4 text-right tabular-nums">{c.fetched}</td>
                             <td className="py-2 pr-4 text-right tabular-nums">{c.created}</td>
-                            <td className="py-2 pr-4 text-right tabular-nums">{c.archived}</td>
+                            <td className="py-2 pr-4 text-right tabular-nums">{c.stageUpdated ?? 0}</td>
                             <td className="py-2 pr-4 text-right tabular-nums">{c.linked}</td>
                             <td className="py-2 text-right tabular-nums">{c.skipped}</td>
                           </tr>

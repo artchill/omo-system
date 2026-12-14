@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { mapInquiry, normalizePhone, phoneKey, taipeiDateTime } from "../src/lib/wplus/map.ts";
+import { mapInquiry, normalizePhone, phoneKey, taipeiDateTime, wplusStage } from "../src/lib/wplus/map.ts";
 
 test("Taiwan numbers become local 09 form", () => {
   assert.equal(normalizePhone("+886932347922"), "0932347922");
@@ -50,7 +50,7 @@ test("an inquiry maps with names looked up", () => {
   assert.equal(lead.entry_date, "2026-12-08");
   assert.equal(lead.entry_time, "22:39");
   assert.equal(lead.lead_note, "孩童：王小明");
-  assert.equal(lead.closed, true);
+  assert.equal(lead.stage, "closed");
 });
 
 test("unknown ids leave the fields empty", () => {
@@ -63,4 +63,14 @@ test("unknown ids leave the fields empty", () => {
   assert.equal(lead.owner_email, undefined);
   assert.equal(lead.wplus_ref, "WPL-1");
   assert.equal(lead.name, "WPL-1");
+});
+
+test("W+ stages map to OMO stages", () => {
+  assert.equal(wplusStage({ status: 1 }), "lead");
+  assert.equal(wplusStage({ status: 2 }), "active");
+  assert.equal(wplusStage({ status: "3" }), "booked");
+  assert.equal(wplusStage({ status: 4 }), "trial");
+  assert.equal(wplusStage({ status: 4, closed: true }), "closed");
+  assert.equal(wplusStage({ status: 4, won_at: "2026-12-01", closed: true }), "won");
+  assert.equal(wplusStage({ status: null }), "lead");
 });

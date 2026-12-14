@@ -7,7 +7,8 @@
  */
 import type { LeadListFilter } from "@/db/leads";
 import { LEAD_STATUSES, type LeadStatus } from "@/domain/lead-status";
-import { SEASONS, STAGE_TYPES } from "@/domain/enums";
+import { SEASONS } from "@/domain/enums";
+import { isLeadStage } from "@/domain/lead-stage";
 
 export type SearchParamMap = Record<string, string | string[] | undefined>;
 
@@ -31,7 +32,7 @@ export function buildLeadFilter(sp: SearchParamMap): LeadListFilter {
   if (source) filter.sourceId = source;
   if (assistant) filter.assistantId = assistant;
   if ((SEASONS as readonly string[]).includes(season)) filter.season = season;
-  if ((STAGE_TYPES as readonly string[]).includes(stage)) filter.stage = stage;
+  if (isLeadStage(stage) || stage === "any") filter.stage = stage;
   if (ISO_DATE.test(entryFrom)) filter.entryFrom = entryFrom;
   if (ISO_DATE.test(entryTo)) filter.entryTo = entryTo;
 

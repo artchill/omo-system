@@ -16,7 +16,6 @@ import {
   LEAD_PAGE_SIZE_COOKIE,
   LEARNING_NEEDS,
   SEASONS,
-  STAGE_TYPES,
   STUDENT_TYPES,
   leadPageSize,
   optionLabel,
@@ -34,7 +33,8 @@ import { DualScrollX } from "@/components/DualScrollX";
 import { PageSizeSelect } from "./PageSizeSelect";
 import { AssistantSelect } from "./AssistantSelect";
 import { EditLeadModal } from "./EditLeadModal";
-import { StageChip, isStage } from "./StageChip";
+import { LeadStageChip } from "./LeadStageChip";
+import { LEAD_STAGES, isLeadStage } from "@/domain/lead-stage";
 import { formatDateTime, toISODate, toShortDateTime } from "@/lib/format";
 
 
@@ -83,7 +83,7 @@ export default async function LeadsPage({
     getTranslations("Channel"),
     getTranslations("ContactResult"),
     getTranslations("ContactLog"),
-    getTranslations("Stage"),
+    getTranslations("LeadStage"),
     getLocale(),
   ]);
 
@@ -152,6 +152,7 @@ export default async function LeadsPage({
     assistant: t("assistant"),
     season: t("season.label"),
     stage: tStage("label"),
+    stageOpen: tStage("open"),
     entryFrom: t("entryFrom"),
     entryTo: t("entryTo"),
     entryRange: t("entryRange"),
@@ -203,10 +204,10 @@ export default async function LeadsPage({
     season: lead.season,
   });
 
-  const stageFilterOptions = STAGE_TYPES.map((st) => ({
-    value: st,
-    label: tStage(st),
-  }));
+  const stageFilterOptions = [
+    ...LEAD_STAGES.map((st) => ({ value: st, label: tStage(st) })),
+    { value: "any", label: tStage("any") },
+  ];
 
   const seasonOptions = SEASONS.map((s) => ({
     value: s,
@@ -288,7 +289,7 @@ export default async function LeadsPage({
                 <th className="w-12 px-3 py-3.5"><span className="sr-only">{t("detail")}</span></th>
                 <th className="whitespace-nowrap px-5 py-3.5">{t("entryTime")}</th>
                 <th className="whitespace-nowrap px-4 py-3.5">{t("status")}</th>
-                <th className="whitespace-nowrap px-4 py-3.5">{t("stages")}</th>
+                <th className="whitespace-nowrap px-4 py-3.5">{tStage("label")}</th>
                 <th className="whitespace-nowrap px-4 py-3.5">{t("name")}</th>
                 <th className="whitespace-nowrap px-4 py-3.5">{t("phone")}</th>
                 <th className="whitespace-nowrap px-4 py-3.5">{t("lineId")}</th>
@@ -341,11 +342,8 @@ export default async function LeadsPage({
                     </div>
                   </td>
                   <td className="px-4 py-3.5">
-                    {isStage(lead.latest_stage) ? (
-                      <StageChip
-                        stage={lead.latest_stage}
-                        label={tStage(lead.latest_stage)}
-                      />
+                    {isLeadStage(lead.stage) ? (
+                      <LeadStageChip stage={lead.stage} label={tStage(lead.stage)} />
                     ) : (
                       <span className="text-xs text-muted">—</span>
                     )}
@@ -536,8 +534,8 @@ export default async function LeadsPage({
                     {lead.season === "peak" ? t("season.peak") : t("season.off")}
                   </span>
                 )}
-                {isStage(lead.latest_stage) && (
-                  <StageChip stage={lead.latest_stage} label={tStage(lead.latest_stage)} />
+                {isLeadStage(lead.stage) && (
+                  <LeadStageChip stage={lead.stage} label={tStage(lead.stage)} />
                 )}
                 {canAssign ? (
                   <span className="flex items-center gap-1.5 text-muted">

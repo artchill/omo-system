@@ -107,5 +107,5 @@ const result = await res.json().catch(() => ({}));
 if (res.status === 401) fail("OMO refused the sync key. Create a new one on the W+ sync page and update OMO_SYNC_KEY.");
 if (!res.ok || !result.ok) fail(`OMO could not save the leads (${res.status} ${result.error ?? ""}).`);
 for (const [app, c] of Object.entries(result.apps ?? {})) {
-  console.log(`✓ ${app}: ${c.created} added (${c.archived} archived), ${c.linked} linked, ${c.skipped} already in OMO`);
+  console.log(`✓ ${app}: ${c.created} added, ${c.linked} linked, ${c.stageUpdated ?? 0} stage updated, ${c.skipped} unchanged`);
 }

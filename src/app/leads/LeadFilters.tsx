@@ -145,7 +145,7 @@ export function LeadFilters({
           value={searchParams.get("stage") ?? ""}
           onChange={(e) => update("stage", e.target.value)}
         >
-          <option value="">{labels.all} {labels.stage.toLowerCase()}</option>
+          <option value="">{labels.stageOpen}</option>
           {stages.map((s) => (
             <option key={s.value} value={s.value}>{s.label}</option>
           ))}

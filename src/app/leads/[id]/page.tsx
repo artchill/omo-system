@@ -23,6 +23,8 @@ import {
 import { Shell } from "@/components/Header";
 import { Icon } from "@/components/Icon";
 import { StatusBadge } from "../StatusBadge";
+import { LeadStageChip } from "../LeadStageChip";
+import { isLeadStage } from "@/domain/lead-stage";
 import { EditLeadModal } from "../EditLeadModal";
 import { DeleteLeadButton } from "./DeleteLeadButton";
 import { StatusChanger } from "./StatusChanger";
@@ -51,7 +53,7 @@ export default async function LeadDetailPage({ params }: PageProps) {
 
   const [
     t, tc, ts, tCh, tCr, tSt, tCi, tD, tAg, tNeed, tStType, tPlan, tCampus, tErr, tCl,
-    tRec, locale,
+    tRec, tLs, locale,
   ] = await Promise.all([
     getTranslations("Leads"),
     getTranslations("Common"),
@@ -69,6 +71,7 @@ export default async function LeadDetailPage({ params }: PageProps) {
     getTranslations("Errors"),
     getTranslations("ContactLog"),
     getTranslations("Records"),
+    getTranslations("LeadStage"),
     getLocale(),
   ]);
 
@@ -378,6 +381,7 @@ export default async function LeadDetailPage({ params }: PageProps) {
           <div className="space-y-3">
             {/* Status + changer */}
             <div className="flex flex-wrap items-center gap-3">
+              {isLeadStage(lead.stage) && <LeadStageChip stage={lead.stage} label={tLs(lead.stage)} />}
               <StatusBadge status={lead.status} label={ts(lead.status)} />
               {lead.season && (
                 <span

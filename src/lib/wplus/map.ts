@@ -1,3 +1,5 @@
+import type { LeadStage } from "../../domain/lead-stage.ts";
+
 /**
  * Turning a W+ inquiry into an OMO lead. Pure functions, no database or
  * network, so the rules can be tested on their own.
@@ -22,6 +24,9 @@ export type WplusInquiry = {
   owner_id: number | null;
   remark: string | null;
   created_at: string;
+  /** W+'s stage: 1 一般, 2 有效, 3 預約, 4 試課. */
+  status?: number | string | null;
+  won_at?: string | null;
   closed?: boolean;
   formatted_id?: string;
 };
@@ -42,8 +47,7 @@ export type MappedLead = {
   entry_time: string;
   note: string;
   lead_note: string;
-  /** Closed in W+: kept in OMO for matching, but archived out of the lists. */
-  closed: boolean;
+  stage: LeadStage;
 };
 
 const clip = (value: unknown, max: number) => String(value ?? "").trim().slice(0, max);
@@ -85,6 +89,27 @@ export function taipeiDateTime(iso: string): { date: string; time: string } {
   return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` };
 }
 
+/**
+ * W+'s 名單階段 as an OMO stage. Won and closed are their own flags in W+
+ * (won_at, closed); a lead W+ has won counts as won even once closed.
+ */
+export function wplusStage(q: Pick<WplusInquiry, "status" | "won_at" | "closed">): LeadStage {
+  if (q.won_at) return "won";
+  if (q.closed === true) return "closed";
+  switch (Number(q.status)) {
+    case 2:
+      return "active";
+    case 3:
+      return "booked";
+    case 4:
+      return "trial";
+    case 5:
+      return "won";
+    default:
+      return "lead";
+  }
+}
+
 export type Lookups = {
   sources: Map<string, string>; // W+ source id → name
   details: Map<string, string>; // W+ sub-source id → name
@@ -113,6 +138,6 @@ export function mapInquiry(app: WplusApp, q: WplusInquiry, lookups: Lookups): Ma
     entry_time: time,
     note: clip(q.remark, 2000),
     lead_note: child ? `孩童：${child}` : "",
-    closed: q.closed === true,
+    stage: wplusStage(q),
   };
 }

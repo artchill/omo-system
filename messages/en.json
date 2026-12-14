@@ -681,10 +681,9 @@
     "system": "System",
     "fetched": "In W+",
     "created": "Added",
-    "archived": "Added as archived",
     "linked": "Linked",
     "skipped": "Already here",
-    "legend": "Added: new leads. Added as archived: closed in W+, kept out of the lead list. Linked: already in OMO from a spreadsheet, matched by phone or email. Already here: synced before; OMO's copy is never changed.",
+    "legend": "Added: new leads. Linked: already in OMO from a spreadsheet, matched by phone or email. Stage updated: already here, and the stage changed in W+. Already here: nothing to change. Only the stage follows W+; the team's other edits are never overwritten.",
     "newSources": "{count, plural, one {# new source was added to Source Management:} other {# new sources were added to Source Management:}}",
     "errors": {
       "notConfigured": "No W+ token is set on the server.",
@@ -709,7 +708,8 @@
       "copied": "Copied"
     },
     "requested": "Sync requested",
-    "requestedHint": "GitLab will pick this up within 5 minutes. This page updates by itself."
+    "requestedHint": "GitLab will pick this up within 5 minutes. This page updates by itself.",
+    "stageUpdated": "Stage updated"
   },
   "Account": {
     "title": "My profile",
@@ -727,5 +727,16 @@
     "passwordHint": "10 to 200 characters.",
     "changePassword": "Change password",
     "passwordChanged": "Password changed"
+  },
+  "LeadStage": {
+    "label": "Stage",
+    "lead": "Lead",
+    "active": "Active",
+    "booked": "Booked",
+    "trial": "Trial",
+    "won": "Won",
+    "closed": "Closed",
+    "open": "Open leads (not closed)",
+    "any": "All, incl. closed"
   }
 }

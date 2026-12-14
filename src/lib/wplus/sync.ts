@@ -12,10 +12,10 @@ import { mapInquiry, phoneKey, WPLUS_APPS, type MappedLead, type WplusApp, type 
 /**
  * Pulls leads from W+ (Plus and Kids) into OMO.
  *
- * Only adds: a W+ lead already in OMO is never changed, so the team's own
- * edits stand. A lead that came in earlier by spreadsheet is recognised by
- * phone or email and linked to its W+ number instead of being added twice.
- * Leads W+ has closed come in archived: kept for matching, out of the lists.
+ * Adds new W+ leads. A W+ lead already in OMO keeps the team's own edits;
+ * only its 名單階段 (stage) is updated, so stages follow W+. A lead that came
+ * in earlier by spreadsheet is recognised by phone or email and linked to
+ * its W+ number instead of being added twice.
  *
  * Every run reads the full W+ list (a handful of requests) rather than only
  * recent changes, so a lead that becomes visible later — reassigned to this
@@ -26,7 +26,16 @@ const LAST_RUN_KEY = "wplus_last_run";
 /** Shared by both web replicas: whoever holds it writes, the other skips. */
 const LOCK_SQL = "SELECT pg_try_advisory_xact_lock(934, 3) AS ok";
 
-export type AppCounts = { fetched: number; created: number; linked: number; archived: number; skipped: number };
+export type AppCounts = {
+  fetched: number;
+  created: number;
+  linked: number;
+  /** Already in OMO; their 名單階段 moved to match W+. */
+  stageUpdated: number;
+  skipped: number;
+  /** Older runs only, from before stages: closed leads came in archived. */
+  archived?: number;
+};
 export type SyncRun = {
   startedAt: string;
   finishedAt: string;
@@ -136,11 +145,13 @@ async function record(
 async function write(fetched: Map<WplusApp, MappedLead[]>, run: SyncRun, userId: number | null) {
   // Already linked, archived and deleted ones included: a lead someone
   // deleted in OMO must not come back on the next run.
-  const linked = new Set(
-    ((await queryAll("SELECT wplus_app, wplus_id FROM leads WHERE wplus_id IS NOT NULL")) as {
+  const linked = new Map(
+    ((await queryAll("SELECT id, wplus_app, wplus_id, stage FROM leads WHERE wplus_id IS NOT NULL")) as {
+      id: number;
       wplus_app: string;
       wplus_id: number;
-    }[]).map((r) => `${r.wplus_app}:${r.wplus_id}`),
+      stage: string;
+    }[]).map((r) => [`${r.wplus_app}:${r.wplus_id}`, { id: r.id, stage: r.stage }]),
   );
 
   // Spreadsheet-era leads that may be the same person, by phone and email.
@@ -195,23 +206,32 @@ async function write(fetched: Map<WplusApp, MappedLead[]>, run: SyncRun, userId:
 
   const stamp = new Date().toISOString();
   for (const [app, leads] of fetched) {
-    const counts: AppCounts = { fetched: leads.length, created: 0, linked: 0, archived: 0, skipped: 0 };
+    const counts: AppCounts = { fetched: leads.length, created: 0, linked: 0, stageUpdated: 0, skipped: 0 };
     run.apps[app] = counts;
 
     // Oldest first, so OMO's own ids follow W+'s order.
     for (const lead of [...leads].sort((a, b) => a.wplus_id - b.wplus_id)) {
       const key = `${app}:${lead.wplus_id}`;
-      if (linked.has(key)) {
-        counts.skipped += 1;
+      const existing = linked.get(key);
+      if (existing) {
+        // Everything else the team owns; the stage follows W+.
+        if (existing.stage !== lead.stage) {
+          await execute("UPDATE leads SET stage = ?, updated_at = ? WHERE id = ?", lead.stage, stamp, existing.id);
+          await insertAuditLog({ user_id: userId, lead_id: existing.id, entity: "lead", action: "update", changes: { stage: [existing.stage, lead.stage], via: "wplus" } });
+          existing.stage = lead.stage;
+          counts.stageUpdated += 1;
+        } else {
+          counts.skipped += 1;
+        }
         continue;
       }
-      linked.add(key);
+      linked.set(key, { id: 0, stage: lead.stage });
 
       const match = byPhone.get(phoneKey(lead.phone)) ?? (lead.email ? byEmail.get(lead.email.toLowerCase()) : undefined);
       if (match) {
         await execute(
-          "UPDATE leads SET wplus_app = ?, wplus_id = ?, wplus_ref = ?, updated_at = ? WHERE id = ?",
-          app, lead.wplus_id, lead.wplus_ref, stamp, match,
+          "UPDATE leads SET wplus_app = ?, wplus_id = ?, wplus_ref = ?, stage = ?, updated_at = ? WHERE id = ?",
+          app, lead.wplus_id, lead.wplus_ref, lead.stage, stamp, match,
         );
         forget(match);
         await insertAuditLog({ user_id: userId, lead_id: match, entity: "lead", action: "update", changes: { wplus_ref: [null, lead.wplus_ref], via: "wplus" } });
@@ -239,11 +259,8 @@ async function write(fetched: Map<WplusApp, MappedLead[]>, run: SyncRun, userId:
         wplus_app: app,
         wplus_id: lead.wplus_id,
         wplus_ref: lead.wplus_ref,
+        stage: lead.stage,
       });
-      if (lead.closed) {
-        await execute("UPDATE leads SET archived_at = ? WHERE id = ?", stamp, id);
-        counts.archived += 1;
-      }
       await insertAuditLog({ user_id: userId, lead_id: id, entity: "lead", action: "import", changes: { name: lead.name, wplus_ref: lead.wplus_ref, via: "wplus" } });
       counts.created += 1;
     }

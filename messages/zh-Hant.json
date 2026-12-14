@@ -681,10 +681,9 @@
     "system": "系統",
     "fetched": "W+ 名單數",
     "created": "新增",
-    "archived": "新增並封存",
     "linked": "已連結",
     "skipped": "已存在",
-    "legend": "新增：新的名單。新增並封存：W+ 已結案，不顯示在名單列表。已連結：先前從試算表匯入，依電話或 Email 比對後連結。已存在：之前已同步過，OMO 的資料不會被覆蓋。",
+    "legend": "新增：新的名單。已連結：先前從試算表匯入，依電話或 Email 比對後連結。階段更新：已存在，且 W+ 的名單階段有變動。已存在：無需變更。只有名單階段會跟隨 W+，團隊的其他編輯不會被覆蓋。",
     "newSources": "{count, plural, other {已在來源管理新增 # 個來源：}}",
     "errors": {
       "notConfigured": "伺服器尚未設定 W+ 權杖。",
@@ -709,7 +708,8 @@
       "copied": "已複製"
     },
     "requested": "已送出同步要求",
-    "requestedHint": "GitLab 會在 5 分鐘內執行，本頁會自動更新。"
+    "requestedHint": "GitLab 會在 5 分鐘內執行，本頁會自動更新。",
+    "stageUpdated": "階段更新"
   },
   "Account": {
     "title": "個人資料",
@@ -727,5 +727,16 @@
     "passwordHint": "10 至 200 個字元。",
     "changePassword": "變更密碼",
     "passwordChanged": "密碼已變更"
+  },
+  "LeadStage": {
+    "label": "名單階段",
+    "lead": "一般名單",
+    "active": "有效名單",
+    "booked": "預約名單",
+    "trial": "試課名單",
+    "won": "成交名單",
+    "closed": "結案名單",
+    "open": "未結案名單",
+    "any": "全部（含結案）"
   }
 }

@@ -39,6 +39,7 @@ export type LeadRow = {
   wplus_app: string | null;
   wplus_id: number | null;
   wplus_ref: string | null;
+  stage: string;
 };
 
 /** Extended lead row with joined source/user names for list views */
@@ -112,14 +113,15 @@ export async function listLeads(filter: LeadListFilter = {}): Promise<{
     where.push("l.season = ?");
     params.push(filter.season);
   }
-  if (filter.stage) {
-    // Matches the lead's most recent stage, the same value the list shows.
-    where.push(
-      `(SELECT se.stage FROM stage_events se
-         WHERE se.lead_id = l.id
-         ORDER BY se.event_date DESC, se.id DESC LIMIT 1) = ?`,
-    );
+  // 結案 leads stay out of the list unless that stage is asked for, the way
+  // W+ shows only open leads by default. "any" shows every stage.
+  if (filter.stage === "any") {
+    // no stage condition
+  } else if (filter.stage) {
+    where.push("l.stage = ?");
     params.push(filter.stage);
+  } else {
+    where.push("l.stage <> 'closed'");
   }
   if (filter.entryFrom) {
     where.push("l.entry_date >= ?");
@@ -235,6 +237,7 @@ export type NewLead = {
   wplus_app?: string;
   wplus_id?: number;
   wplus_ref?: string;
+  stage?: string;
 };
 
 export async function insertLead(l: NewLead): Promise<number> {
@@ -247,8 +250,8 @@ export async function insertLead(l: NewLead): Promise<number> {
         age_group, need, student_type, note,
         expected_depart, expected_weeks, next_contact,
         lead_note, season, entry_time, assistant_assigned_at,
-        created_at, updated_at, wplus_app, wplus_id, wplus_ref
-      ) VALUES (?, ?, ?, ?, ?, ?, 'pending_contact', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        created_at, updated_at, wplus_app, wplus_id, wplus_ref, stage
+      ) VALUES (?, ?, ?, ?, ?, ?, 'pending_contact', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     l.entry_date,
     l.entry_date, // cycle_start = entry_date initially
     l.source_id ?? null,
@@ -275,6 +278,7 @@ export async function insertLead(l: NewLead): Promise<number> {
     l.wplus_app ?? null,
     l.wplus_id ?? null,
     l.wplus_ref ?? null,
+    l.stage ?? "lead",
   );
 }
 
