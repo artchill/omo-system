@@ -24,6 +24,7 @@ export function buildLeadFilter(sp: SearchParamMap): LeadListFilter {
   const assistant = parseInt(one(sp.assistant), 10) || undefined;
   const season = one(sp.season);
   const stage = one(sp.stage);
+  const sort = one(sp.sort);
   const entryFrom = one(sp.entryFrom);
   const entryTo = one(sp.entryTo);
 
@@ -33,6 +34,7 @@ export function buildLeadFilter(sp: SearchParamMap): LeadListFilter {
   if (assistant) filter.assistantId = assistant;
   if ((SEASONS as readonly string[]).includes(season)) filter.season = season;
   if (isLeadStage(stage) || stage === "any") filter.stage = stage;
+  if (sort === "received_asc" || sort === "received_desc") filter.sort = sort;
   if (ISO_DATE.test(entryFrom)) filter.entryFrom = entryFrom;
   if (ISO_DATE.test(entryTo)) filter.entryTo = entryTo;
 
@@ -41,7 +43,7 @@ export function buildLeadFilter(sp: SearchParamMap): LeadListFilter {
 
 /** The filter part of a query string, for a link that must keep the filters. */
 export function filterQuery(sp: SearchParamMap): string {
-  const keep = ["q", "status", "source", "assistant", "season", "stage", "entryFrom", "entryTo", "range"];
+  const keep = ["q", "status", "source", "assistant", "season", "stage", "sort", "entryFrom", "entryTo", "range"];
   const params = new URLSearchParams();
   for (const key of keep) {
     const value = one(sp[key]);

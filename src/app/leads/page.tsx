@@ -204,6 +204,13 @@ export default async function LeadsPage({
     season: lead.season,
   });
 
+  // 進單時間 sorts newest first; the header flips it and goes back to page 1.
+  const sortAsc = sp.sort === "received_asc";
+  const sortParams = new URLSearchParams(filterQuery(sp).slice(1));
+  if (sortAsc) sortParams.delete("sort");
+  else sortParams.set("sort", "received_asc");
+  const sortHref = `/leads${sortParams.toString() ? `?${sortParams}` : ""}`;
+
   const stageFilterOptions = [
     ...LEAD_STAGES.map((st) => ({ value: st, label: tStage(st) })),
     { value: "any", label: tStage("any") },
@@ -287,7 +294,19 @@ export default async function LeadsPage({
             <thead>
               <tr className="border-b border-edge text-left text-xs font-medium uppercase tracking-wider text-muted">
                 <th className="w-12 px-3 py-3.5"><span className="sr-only">{t("detail")}</span></th>
-                <th className="whitespace-nowrap px-5 py-3.5">{t("entryTime")}</th>
+                <th
+                  className="whitespace-nowrap px-5 py-3.5"
+                  aria-sort={sortAsc ? "ascending" : "descending"}
+                >
+                  <Link
+                    href={sortHref}
+                    className="inline-flex items-center gap-1 hover:text-foreground"
+                    title={sortAsc ? t("sortNewest") : t("sortOldest")}
+                  >
+                    {t("entryTime")}
+                    <span aria-hidden="true">{sortAsc ? "↑" : "↓"}</span>
+                  </Link>
+                </th>
                 <th className="whitespace-nowrap px-4 py-3.5">{t("status")}</th>
                 <th className="whitespace-nowrap px-4 py-3.5">{tStage("label")}</th>
                 <th className="whitespace-nowrap px-4 py-3.5">{t("name")}</th>

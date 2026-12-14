@@ -300,7 +300,9 @@
     "perPage": "每頁筆數",
     "assignedAt": "指派給業助的時間",
     "assignedShort": "指派",
-    "wplusRef": "W+ 名單"
+    "wplusRef": "W+ 名單",
+    "sortNewest": "改為最新在前",
+    "sortOldest": "改為最舊在前"
   },
   "ContactLog": {
     "add": "新增聯繫",

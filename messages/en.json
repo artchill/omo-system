@@ -300,7 +300,9 @@
     "perPage": "Leads per page",
     "assignedAt": "Assigned to assistant",
     "assignedShort": "Assigned",
-    "wplusRef": "W+ lead"
+    "wplusRef": "W+ lead",
+    "sortNewest": "Sort newest first",
+    "sortOldest": "Sort oldest first"
   },
   "ContactLog": {
     "add": "Add contact",

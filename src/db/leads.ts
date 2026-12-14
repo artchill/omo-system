@@ -76,8 +76,10 @@ export type LeadListFilter = {
   salesId?: number;
   sourceId?: number;
   season?: string;
-  /** Latest 階段 recorded for the lead. */
+  /** 名單階段, or "any" for every stage including won and closed. */
   stage?: string;
+  /** By 進單時間 (received): newest first unless "received_asc". */
+  sort?: "received_asc" | "received_desc";
   /** 進單時間 range, inclusive, as YYYY-MM-DD. */
   entryFrom?: string;
   entryTo?: string;
@@ -174,7 +176,9 @@ export async function listLeads(filter: LeadListFilter = {}): Promise<{
                            ORDER BY c2.logged_at DESC, c2.id DESC LIMIT 1)
        LEFT JOIN users ulc ON ulc.id = lc.user_id
        WHERE ${whereClause}
-       ORDER BY l.updated_at DESC
+       ORDER BY ${filter.sort === "received_asc"
+         ? "l.entry_date ASC, l.entry_time ASC, l.id ASC"
+         : "l.entry_date DESC, l.entry_time DESC, l.id DESC"}
        LIMIT ? OFFSET ?`,
     ...params,
     limit,
