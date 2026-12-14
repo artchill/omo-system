@@ -15,8 +15,9 @@ export const PERMISSIONS = {
   "users.manage": ["admin"],
   "leads.view": ["admin", "sales", "assistant"],
   // Everyone's leads. Without it a person sees only leads assigned to them
-  // as assistant (data dictionary: 業助不可看全部名單).
-  "leads.view_all": ["admin", "sales"],
+  // as assistant. Assistants see all leads too (changed 2026-12, at the
+  // team's request; the data dictionary had 業助不可看全部名單).
+  "leads.view_all": ["admin", "sales", "assistant"],
   // Choosing a lead's assistant or sales person. Assistants edit leads but
   // cannot hand them out, or take one for themselves (不能自己領取).
   "leads.assign": ["admin", "sales"],
