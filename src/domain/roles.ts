@@ -57,3 +57,14 @@ export function canSeeLead(
 ): boolean {
   return can(user.role, "leads.view_all") || lead.assistant_id === user.id;
 }
+
+/**
+ * What a person may change on their own profile (My profile). Everything else
+ * — name, email, employee number, job title, employment — stays with an admin
+ * on the Users page. Everyone may change their own password.
+ */
+export const SELF_EDITABLE_FIELDS = {
+  admin: ["phone", "line_id"],
+  sales: ["phone", "line_id"],
+  assistant: ["phone", "line_id"],
+} as const satisfies Record<Role, readonly ("phone" | "line_id")[]>;

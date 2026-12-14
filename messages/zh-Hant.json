@@ -558,7 +558,10 @@
     "sourceNameTaken": "此來源名稱已被使用。",
     "leadNotFound": "找不到此名單。",
     "permissionDenied": "您沒有權限執行此操作。",
-    "employeeNoTaken": "此員工編號已被使用。"
+    "employeeNoTaken": "此員工編號已被使用。",
+    "passwordWrong": "目前密碼不正確。",
+    "passwordMismatch": "兩次輸入的新密碼不一致。",
+    "passwordSame": "新密碼不可與目前密碼相同。"
   },
   "Attendance": {
     "title": "打卡紀錄",
@@ -612,7 +615,8 @@
     "sources": "來源管理",
     "settings": "系統設定",
     "auditLog": "稽核紀錄",
-    "wplus": "W+ 同步"
+    "wplus": "W+ 同步",
+    "profile": "個人資料"
   },
   "Plan": {
     "general_esl": "一般 ESL",
@@ -706,5 +710,22 @@
     },
     "requested": "已送出同步要求",
     "requestedHint": "GitLab 會在 5 分鐘內執行，本頁會自動更新。"
+  },
+  "Account": {
+    "title": "個人資料",
+    "subtitle": "你的基本資料、聯絡方式與密碼。",
+    "details": "基本資料",
+    "adminManaged": "如需修改以上資料，請洽管理員。",
+    "contact": "聯絡方式",
+    "saveContact": "儲存聯絡方式",
+    "saved": "已儲存",
+    "password": "密碼",
+    "passwordIntro": "變更後，此裝置維持登入，其他裝置會被登出。",
+    "currentPassword": "目前密碼",
+    "newPassword": "新密碼",
+    "confirmPassword": "確認新密碼",
+    "passwordHint": "10 至 200 個字元。",
+    "changePassword": "變更密碼",
+    "passwordChanged": "密碼已變更"
   }
 }

@@ -136,7 +136,11 @@ export function Sidebar({ items, user, labels, logoutAction, footerSlot }: Sideb
         <div className="border-t border-edge" />
 
         {/* User */}
-        <div className="flex items-center gap-3 overflow-hidden rounded-xl px-2 py-2">
+        <Link
+          href="/account"
+          title={collapsed ? user.name : undefined}
+          className="flex items-center gap-3 overflow-hidden rounded-xl px-2 py-2 hover:bg-surface-strong"
+        >
           <span
             aria-hidden="true"
             className="grid size-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-blue-500 to-cyan-400 text-[0.65rem] font-bold text-on-accent"
@@ -147,7 +151,7 @@ export function Sidebar({ items, user, labels, logoutAction, footerSlot }: Sideb
             <span className="block truncate text-sm font-medium">{user.name}</span>
             <span className="block truncate text-[0.7rem] text-muted">{user.role}</span>
           </span>
-        </div>
+        </Link>
 
         {/* Sign out */}
         <form action={logoutAction}>

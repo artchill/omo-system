@@ -24,7 +24,7 @@ import { mapInquiry, phoneKey, WPLUS_APPS, type MappedLead, type WplusApp, type 
 
 const LAST_RUN_KEY = "wplus_last_run";
 /** Shared by both web replicas: whoever holds it writes, the other skips. */
-const LOCK_SQL = "SELECT pg_try_advisory_xact_lock(934, 2) AS ok";
+const LOCK_SQL = "SELECT pg_try_advisory_xact_lock(934, 3) AS ok";
 
 export type AppCounts = { fetched: number; created: number; linked: number; archived: number; skipped: number };
 export type SyncRun = {

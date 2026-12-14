@@ -157,6 +157,17 @@ export async function updateUserPassword(id: number, passwordHash: string) {
   );
 }
 
+/** The contact details a person keeps up to date themselves (My profile). */
+export async function updateUserContact(id: number, phone: string, lineId: string) {
+  await execute(
+    "UPDATE users SET phone = ?, line_id = ?, updated_at = ? WHERE id = ?",
+    phone,
+    lineId,
+    now(),
+    id,
+  );
+}
+
 export async function updateUserLocale(id: number, locale: Locale) {
   await execute("UPDATE users SET locale = ?, updated_at = ? WHERE id = ?", locale, now(), id);
 }

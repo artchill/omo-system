@@ -68,6 +68,7 @@ export async function Shell({
     { href: "/", label: tn("dashboard"), icon: "dashboard" },
     { href: "/leads", label: tn("leads"), icon: "leads" },
     { href: "/help", label: tn("help"), icon: "help" },
+    { href: "/account", label: tn("profile"), icon: "profile" },
   ];
   if (can(user.role, "users.manage")) {
     items.push({ href: "/admin/users", label: tn("users"), icon: "users" });
@@ -109,7 +110,7 @@ export async function Shell({
           {/* Desktop top right: language beside the person's own chip */}
           <div className="hidden items-center gap-3 md:flex">
             <LanguageSwitcher />
-            <div className="chip py-1 pl-1 pr-3">
+            <Link href="/account" title={tn("profile")} className="chip py-1 pl-1 pr-3 hover:bg-surface-strong">
               <span
                 aria-hidden="true"
                 className="grid size-7 place-items-center rounded-full bg-gradient-to-br from-blue-500 to-cyan-400 text-[0.7rem] font-bold text-on-accent"
@@ -120,7 +121,7 @@ export async function Shell({
                 <span className="block text-sm font-medium">{user.name}</span>
                 <span className="block text-[0.7rem] text-muted">{tr(user.role)}</span>
               </span>
-            </div>
+            </Link>
           </div>
           {/* Mobile has no sidebar, so both switchers live here */}
           <div className="flex items-center gap-2 md:hidden">

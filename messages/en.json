@@ -558,7 +558,10 @@
     "sourceNameTaken": "That source name is already in use.",
     "leadNotFound": "Lead not found.",
     "permissionDenied": "You don't have permission to do this.",
-    "employeeNoTaken": "That employee number is already in use."
+    "employeeNoTaken": "That employee number is already in use.",
+    "passwordWrong": "Current password is incorrect.",
+    "passwordMismatch": "The new passwords do not match.",
+    "passwordSame": "Choose a password different from the current one."
   },
   "Attendance": {
     "title": "Attendance",
@@ -612,7 +615,8 @@
     "sources": "Sources",
     "settings": "Settings",
     "auditLog": "Audit log",
-    "wplus": "W+ sync"
+    "wplus": "W+ sync",
+    "profile": "My profile"
   },
   "Plan": {
     "general_esl": "General ESL",
@@ -706,5 +710,22 @@
     },
     "requested": "Sync requested",
     "requestedHint": "GitLab will pick this up within 5 minutes. This page updates by itself."
+  },
+  "Account": {
+    "title": "My profile",
+    "subtitle": "Your details, contact info and password.",
+    "details": "Details",
+    "adminManaged": "To change these, ask an admin.",
+    "contact": "Contact",
+    "saveContact": "Save contact info",
+    "saved": "Saved",
+    "password": "Password",
+    "passwordIntro": "After you change it, you stay signed in here and are signed out everywhere else.",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm new password",
+    "passwordHint": "10 to 200 characters.",
+    "changePassword": "Change password",
+    "passwordChanged": "Password changed"
   }
 }

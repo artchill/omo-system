@@ -18,6 +18,9 @@ export const ERROR_CODES = [
   "sourceNameTaken",
   "leadNotFound",
   "permissionDenied",
+  "passwordWrong",
+  "passwordMismatch",
+  "passwordSame",
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
 
@@ -27,4 +30,4 @@ export function isErrorCode(value: unknown): value is ErrorCode {
   );
 }
 
-export type FormState = { error?: ErrorCode };
+export type FormState = { error?: ErrorCode; saved?: boolean };
