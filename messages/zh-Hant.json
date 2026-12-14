@@ -688,6 +688,22 @@
       "network": "無法連線到 W+，伺服器可能尚未開放對外連線。",
       "busy": "另一個同步正在執行，請稍後再試。",
       "failed": "同步發生錯誤，詳細資訊在伺服器紀錄中。"
+    },
+    "viaGitlab": "透過 GitLab 同步",
+    "gitlabSchedule": "依 GitLab 排程每小時執行。",
+    "gitlabRunHint": "要立即同步，請到 GitLab：Build → Pipeline schedules → ▶（執行）。",
+    "fromGitlab": "GitLab 執行",
+    "gitlab": {
+      "title": "GitLab 同步金鑰",
+      "intro": "此伺服器無法直接連到 W+，因此由 GitLab 排程取得名單後傳送到這裡，並以這把金鑰登入。",
+      "noKey": "尚未建立金鑰。",
+      "keySet": "金鑰建立於 {date}。",
+      "create": "建立金鑰",
+      "replace": "更換金鑰",
+      "replaceConfirm": "確定要更換金鑰？在 GitLab 的 OMO_SYNC_KEY 換成新金鑰之前，同步會停止。",
+      "copyNow": "請立即複製這把金鑰，貼到 GitLab 的 OMO_SYNC_KEY。之後不會再顯示。",
+      "copy": "複製",
+      "copied": "已複製"
     }
   }
 }

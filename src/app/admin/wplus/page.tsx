@@ -4,7 +4,8 @@ import { requirePermission } from "@/lib/auth";
 import { formatDateTime } from "@/lib/format";
 import { wplusConfigured } from "@/lib/wplus/client";
 import { WPLUS_APPS } from "@/lib/wplus/map";
-import { lastSyncRun } from "@/lib/wplus/sync";
+import { hasIngestKey, lastSyncRun } from "@/lib/wplus/sync";
+import { IngestKey } from "./IngestKey";
 import { SyncNowButton } from "./SyncNowButton";
 
 const ERRORS = ["notConfigured", "unauthorized", "network", "busy", "failed"] as const;
@@ -14,7 +15,8 @@ export default async function WplusPage() {
   await requirePermission("settings.manage");
   const [t, locale] = await Promise.all([getTranslations("Wplus"), getLocale()]);
   const configured = wplusConfigured();
-  const run = await lastSyncRun();
+  const [run, gitlabKey] = await Promise.all([lastSyncRun(), hasIngestKey()]);
+  const viaGitlab = !configured && gitlabKey.set;
   const error = run?.error && ERRORS.includes(run.error as ErrorCode) ? (run.error as ErrorCode) : "failed";
 
   return (
@@ -22,14 +24,33 @@ export default async function WplusPage() {
       <div className="space-y-6">
         <section className="glass space-y-4 p-6">
           <div className="flex flex-wrap items-center gap-3">
-            <span className={`chip ${configured ? "tone-emerald" : "tone-amber"}`}>
-              {configured ? t("configured") : t("notConfigured")}
+            <span className={`chip ${configured || viaGitlab ? "tone-emerald" : "tone-amber"}`}>
+              {configured ? t("configured") : viaGitlab ? t("viaGitlab") : t("notConfigured")}
             </span>
-            <span className="text-sm text-muted">{t("schedule")}</span>
+            {(configured || viaGitlab) && (
+              <span className="text-sm text-muted">{configured ? t("schedule") : t("gitlabSchedule")}</span>
+            )}
           </div>
-          {!configured && <p className="text-sm text-muted">{t("setupHint")}</p>}
-          <SyncNowButton disabled={!configured} />
+          {!configured && !viaGitlab && <p className="text-sm text-muted">{t("setupHint")}</p>}
+          {viaGitlab ? (
+            <p className="text-sm text-muted">{t("gitlabRunHint")}</p>
+          ) : (
+            <SyncNowButton disabled={!configured} />
+          )}
         </section>
+
+        {!configured && (
+          <section className="glass space-y-3 p-6">
+            <h2 className="text-lg font-semibold">{t("gitlab.title")}</h2>
+            <p className="text-sm text-muted">{t("gitlab.intro")}</p>
+            <p className="text-sm">
+              {gitlabKey.set && gitlabKey.createdAt
+                ? t("gitlab.keySet", { date: formatDateTime(gitlabKey.createdAt, locale) })
+                : t("gitlab.noKey")}
+            </p>
+            <IngestKey isSet={gitlabKey.set} />
+          </section>
+        )}
 
         <section className="glass space-y-4 p-6">
           <h2 className="text-lg font-semibold">{t("lastRun")}</h2>
@@ -40,7 +61,7 @@ export default async function WplusPage() {
               <p className="text-sm">
                 {formatDateTime(run.finishedAt || run.startedAt, locale)}
                 {" · "}
-                {run.trigger === "manual" ? t("manual") : t("auto")}
+                {run.trigger === "manual" ? t("manual") : run.trigger === "gitlab" ? t("fromGitlab") : t("auto")}
                 {" · "}
                 {run.ok ? (
                   <span className="text-good">{t("succeeded")}</span>

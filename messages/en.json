@@ -688,6 +688,22 @@
       "network": "Could not reach W+. The server may not be allowed to connect to it yet.",
       "busy": "Another sync is running. Try again in a minute.",
       "failed": "The sync stopped with an error. Details are in the server log."
+    },
+    "viaGitlab": "Synced through GitLab",
+    "gitlabSchedule": "Runs on the hourly GitLab schedule.",
+    "gitlabRunHint": "To sync right away, run the schedule in GitLab: Build → Pipeline schedules → ▶ (Run).",
+    "fromGitlab": "From GitLab",
+    "gitlab": {
+      "title": "GitLab sync key",
+      "intro": "This server cannot reach W+ directly, so a GitLab schedule fetches the leads and sends them here. It signs in with this key.",
+      "noKey": "No key yet.",
+      "keySet": "Key created {date}.",
+      "create": "Create key",
+      "replace": "Replace key",
+      "replaceConfirm": "Replace the key? GitLab stops syncing until you paste the new key into OMO_SYNC_KEY.",
+      "copyNow": "Copy this key now and paste it into GitLab as OMO_SYNC_KEY. It will not be shown again.",
+      "copy": "Copy",
+      "copied": "Copied"
     }
   }
 }

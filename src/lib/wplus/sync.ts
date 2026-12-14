@@ -5,8 +5,9 @@ import { insertLead } from "@/db/leads";
 import { getSetting, setSetting } from "@/db/settings";
 import { insertSource, insertSubSource, listSourcesWithSubs } from "@/db/sources";
 import { listUsers } from "@/db/users";
-import { wplus, WplusError, wplusConfigured } from "./client";
-import { mapInquiry, phoneKey, WPLUS_APPS, type MappedLead, type WplusApp } from "./map";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { wplus, WplusError, wplusConfigured, type WplusDetail, type WplusSource, type WplusUser } from "./client";
+import { mapInquiry, phoneKey, WPLUS_APPS, type MappedLead, type WplusApp, type WplusInquiry } from "./map";
 
 /**
  * Pulls leads from W+ (Plus and Kids) into OMO.
@@ -29,7 +30,8 @@ export type AppCounts = { fetched: number; created: number; linked: number; arch
 export type SyncRun = {
   startedAt: string;
   finishedAt: string;
-  trigger: "auto" | "manual";
+  /** auto: hourly on this server. manual: Sync now. gitlab: pushed by the GitLab schedule. */
+  trigger: "auto" | "manual" | "gitlab";
   ok: boolean;
   error?: string;
   apps: Partial<Record<WplusApp, AppCounts>>;
@@ -46,17 +48,31 @@ export async function lastSyncRun(): Promise<SyncRun | null> {
   }
 }
 
+/** Everything the sync reads from W+ for one system, as W+ sends it. */
+export type RawApp = {
+  inquiries: WplusInquiry[];
+  sources: WplusSource[];
+  /** Sub-sources of the sources the inquiries use. */
+  details: WplusDetail[];
+  users: WplusUser[];
+};
+
 /** Collects everything from W+ before the database is touched. */
-async function fetchApp(app: WplusApp) {
+async function fetchApp(app: WplusApp): Promise<RawApp> {
   const [inquiries, sources, users] = await Promise.all([wplus.inquiries(app), wplus.sources(app), wplus.users(app)]);
-  const sourceNames = new Map(sources.map((s) => [String(s.id), s.name.trim()]));
-  const details = new Map<string, string>();
+  const details: WplusDetail[] = [];
   const usedSources = new Set(inquiries.filter((q) => q.source_detail != null && q.source != null).map((q) => String(q.source)));
-  for (const sourceId of usedSources) {
-    for (const d of await wplus.details(app, sourceId)) details.set(String(d.id), d.name.trim());
-  }
-  const userEmails = new Map(users.map((u) => [u.id, u.email]));
-  return inquiries.map((q) => mapInquiry(app, q, { sources: sourceNames, details, users: userEmails }));
+  for (const sourceId of usedSources) details.push(...(await wplus.details(app, sourceId)));
+  return { inquiries, sources, details, users };
+}
+
+function mapApp(app: WplusApp, raw: RawApp): MappedLead[] {
+  const lookups = {
+    sources: new Map(raw.sources.map((s) => [String(s.id), String(s.name ?? "").trim()])),
+    details: new Map(raw.details.map((d) => [String(d.id), String(d.name ?? "").trim()])),
+    users: new Map(raw.users.map((u) => [u.id, String(u.email ?? "")])),
+  };
+  return raw.inquiries.map((q) => mapInquiry(app, q, lookups));
 }
 
 let running: Promise<SyncRun> | null = null;
@@ -70,15 +86,33 @@ export function runWplusSync(trigger: SyncRun["trigger"], userId: number | null 
 }
 
 async function doSync(trigger: SyncRun["trigger"], userId: number | null): Promise<SyncRun> {
+  return record(trigger, userId, async () => {
+    if (!wplusConfigured()) throw new WplusError("notConfigured");
+    const raw: Partial<Record<WplusApp, RawApp>> = {};
+    for (const app of WPLUS_APPS) raw[app] = await fetchApp(app);
+    return raw;
+  });
+}
+
+/** The GitLab schedule fetched W+ itself and sends the data here. */
+export function ingestWplus(raw: Partial<Record<WplusApp, RawApp>>): Promise<SyncRun> {
+  return record("gitlab", null, async () => raw);
+}
+
+async function record(
+  trigger: SyncRun["trigger"],
+  userId: number | null,
+  load: () => Promise<Partial<Record<WplusApp, RawApp>>>,
+): Promise<SyncRun> {
   const run: SyncRun = { startedAt: new Date().toISOString(), finishedAt: "", trigger, ok: false, apps: {}, newSources: [] };
   try {
-    if (!wplusConfigured()) throw new WplusError("notConfigured");
-    const fetched = new Map<WplusApp, MappedLead[]>();
-    for (const app of WPLUS_APPS) fetched.set(app, await fetchApp(app));
+    const raw = await load();
+    const mapped = new Map<WplusApp, MappedLead[]>();
+    for (const app of WPLUS_APPS) if (raw[app]) mapped.set(app, mapApp(app, raw[app]!));
 
     const busy = await inTransaction(async () => {
       if (!((await queryOne(LOCK_SQL)) as { ok: boolean }).ok) return true;
-      await write(fetched, run, userId);
+      await write(mapped, run, userId);
       return false;
     });
     if (busy) throw new Error("busy");
@@ -216,4 +250,43 @@ export async function syncIsDue(): Promise<boolean> {
   const last = await lastSyncRun();
   if (!last) return true;
   return Date.now() - new Date(last.startedAt).getTime() >= 55 * 60_000;
+}
+
+// ── Key for the GitLab schedule ───────────────────────────────────
+// Only a SHA-256 of the key is stored; the key itself is shown once, when an
+// admin creates it, to be pasted into GitLab. Replacing it stops the old one.
+
+const INGEST_KEY = "wplus_ingest_key";
+
+const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
+
+export async function hasIngestKey(): Promise<{ set: boolean; createdAt?: string }> {
+  const raw = await getSetting(INGEST_KEY);
+  if (!raw) return { set: false };
+  try {
+    return { set: true, createdAt: (JSON.parse(raw) as { createdAt: string }).createdAt };
+  } catch {
+    return { set: false };
+  }
+}
+
+/** Hex only, so GitLab can mask it as a CI/CD variable. */
+export async function createIngestKey(): Promise<string> {
+  const key = randomBytes(32).toString("hex");
+  await setSetting(INGEST_KEY, JSON.stringify({ sha256: sha256(key), createdAt: new Date().toISOString() }));
+  return key;
+}
+
+export async function verifyIngestKey(key: string): Promise<boolean> {
+  const raw = await getSetting(INGEST_KEY);
+  if (!raw || !key) return false;
+  let stored: string;
+  try {
+    stored = (JSON.parse(raw) as { sha256: string }).sha256;
+  } catch {
+    return false;
+  }
+  const a = Buffer.from(sha256(key), "hex");
+  const b = Buffer.from(stored, "hex");
+  return a.length === b.length && timingSafeEqual(a, b);
 }

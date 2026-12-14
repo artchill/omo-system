@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { requirePermission } from "@/lib/auth";
-import { runWplusSync } from "@/lib/wplus/sync";
+import { insertAuditLog } from "@/db/audit-log";
+import { createIngestKey, runWplusSync } from "@/lib/wplus/sync";
 
 export async function syncNowAction() {
   const user = await requirePermission("settings.manage");
@@ -11,4 +12,12 @@ export async function syncNowAction() {
   revalidatePath("/leads");
   revalidatePath("/admin/sources");
   return { ok: run.ok, error: run.error };
+}
+
+export async function createIngestKeyAction() {
+  const user = await requirePermission("settings.manage");
+  const key = await createIngestKey();
+  await insertAuditLog({ user_id: user.id, entity: "setting", action: "update", changes: { wplus_ingest_key: "replaced" } });
+  revalidatePath("/admin/wplus");
+  return { key };
 }
