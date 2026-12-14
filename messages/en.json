@@ -736,7 +736,7 @@
     "trial": "Trial",
     "won": "Won",
     "closed": "Closed",
-    "open": "Open leads (not closed)",
-    "any": "All, incl. closed"
+    "open": "In progress (not won or closed)",
+    "any": "All, incl. won and closed"
   }
 }

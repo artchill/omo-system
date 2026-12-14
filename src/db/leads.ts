@@ -113,15 +113,15 @@ export async function listLeads(filter: LeadListFilter = {}): Promise<{
     where.push("l.season = ?");
     params.push(filter.season);
   }
-  // 結案 leads stay out of the list unless that stage is asked for, the way
-  // W+ shows only open leads by default. "any" shows every stage.
+  // 成交 and 結案 leads stay out of the list unless that stage is asked for,
+  // so the default view is the leads still being worked. "any" shows all.
   if (filter.stage === "any") {
     // no stage condition
   } else if (filter.stage) {
     where.push("l.stage = ?");
     params.push(filter.stage);
   } else {
-    where.push("l.stage <> 'closed'");
+    where.push("l.stage NOT IN ('won', 'closed')");
   }
   if (filter.entryFrom) {
     where.push("l.entry_date >= ?");
