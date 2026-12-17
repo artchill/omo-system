@@ -698,7 +698,7 @@
       "failed": "The sync stopped with an error. Details are in the server log."
     },
     "viaGitlab": "Synced through GitLab",
-    "gitlabSchedule": "GitLab checks every 5 minutes and syncs every hour.",
+    "gitlabSchedule": "GitLab syncs every hour.",
     "fromGitlab": "From GitLab",
     "gitlab": {
       "title": "GitLab sync key",
@@ -713,7 +713,7 @@
       "copied": "Copied"
     },
     "requested": "Sync requested",
-    "requestedHint": "GitLab will pick this up within 5 minutes. This page updates by itself.",
+    "requestedHint": "GitLab will pick this up at its next hourly run. This page updates by itself.",
     "stageUpdated": "Stage updated"
   },
   "Account": {

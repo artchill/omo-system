@@ -267,11 +267,15 @@ async function write(fetched: Map<WplusApp, MappedLead[]>, run: SyncRun, userId:
   }
 }
 
-/** For the hourly timer: true when the last attempt is an hour old or more. */
+/**
+ * True when the last attempt is old enough for the next hourly run. The
+ * margin is wide because GitLab starts scheduled runs up to ~10 minutes
+ * late, so an hourly schedule must not be skipped for being a bit early.
+ */
 export async function syncIsDue(): Promise<boolean> {
   const last = await lastSyncRun();
   if (!last) return true;
-  return Date.now() - new Date(last.startedAt).getTime() >= 55 * 60_000;
+  return Date.now() - new Date(last.startedAt).getTime() >= 45 * 60_000;
 }
 
 // ── Key for the GitLab schedule ───────────────────────────────────

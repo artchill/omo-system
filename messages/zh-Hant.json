@@ -698,7 +698,7 @@
       "failed": "同步發生錯誤，詳細資訊在伺服器紀錄中。"
     },
     "viaGitlab": "透過 GitLab 同步",
-    "gitlabSchedule": "GitLab 每 5 分鐘檢查一次，每小時同步一次。",
+    "gitlabSchedule": "GitLab 每小時同步一次。",
     "fromGitlab": "GitLab 執行",
     "gitlab": {
       "title": "GitLab 同步金鑰",
@@ -713,7 +713,7 @@
       "copied": "已複製"
     },
     "requested": "已送出同步要求",
-    "requestedHint": "GitLab 會在 5 分鐘內執行，本頁會自動更新。",
+    "requestedHint": "GitLab 會在下一次整點排程時執行，本頁會自動更新。",
     "stageUpdated": "階段更新"
   },
   "Account": {
